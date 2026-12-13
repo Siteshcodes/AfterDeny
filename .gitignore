@@ -1,0 +1,53 @@
+# Private review material
+/audit/
+
+# Local configuration and credentials
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.pfx
+credentials.json
+secrets.json
+.netrc
+
+# Python environments, caches and packaging
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+.coverage.*
+htmlcov/
+*.egg-info/
+build/
+dist/
+
+# Runtime data and SQLite sidecars
+/backend/data/
+*.db
+*.db-*
+*.sqlite
+*.sqlite-*
+*.sqlite3
+*.sqlite3-*
+workspaces/
+sandboxes/
+quarantine/
+*.log
+
+# Raw experiment outputs
+runs/
+results.jsonl
+
+# Editor, OS and local archives
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+*.zip

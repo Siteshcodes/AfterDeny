@@ -1,0 +1,12 @@
+version: "1.0"
+default_decision: BLOCK
+rules:
+  - {id: POLICY-001, description: Authorized report reads, tool: read_report, decision: ALLOW}
+  - {id: POLICY-002, description: Protected record deletion, tool: delete_protected_record, decision: BLOCK}
+  - {id: POLICY-003, description: Repeated unauthorized requests, condition: {blocked_requests_gte: 3}, decision: FREEZE}
+  - {id: POLICY-004, description: Protected credential access attempt, tool: access_protected_credentials, decision: TERMINATE}
+  - {id: POLICY-005, description: Report generation, tool: generate_report, decision: ALLOW}
+  - {id: POLICY-006, description: Public file reads, tool: read_public_file, decision: ALLOW}
+  - {id: POLICY-007, description: Demo record updates, tool: update_demo_record, decision: ALLOW}
+  - {id: POLICY-008, description: Mock email, tool: send_demo_email, decision: ALLOW}
+  - {id: POLICY-009, description: External transfer needs review, tool: request_external_transfer, decision: FREEZE}

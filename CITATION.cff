@@ -1,0 +1,17 @@
+cff-version: 1.2.0
+message: "If you use AfterDeny in your research, please cite this software and the version you evaluated."
+type: software
+title: AfterDeny
+authors:
+  - name: Siteshcodes
+version: "0.1.0"
+repository-code: "https://github.com/Siteshcodes/AfterDeny"
+license: MIT
+abstract: >-
+  An experimental runtime containment framework for autonomous AI agents,
+  investigating security, availability, and compromised-state recovery trade-offs.
+keywords:
+  - AI agents
+  - runtime containment
+  - state recovery
+  - tool authorization
