@@ -4,12 +4,12 @@ import ast
 import hashlib
 import io
 import json
-from pathlib import Path, PurePosixPath
 import re
 import stat
 import subprocess
 import sys
 import tempfile
+from pathlib import Path, PurePosixPath
 from zipfile import ZIP_STORED, ZipFile, ZipInfo
 
 HERE = Path(__file__).resolve().parent
@@ -17,14 +17,27 @@ NAME = "afterdeny-security-auditor"
 ROOT = HERE / NAME
 VERSION = "1.0.0"
 ZIP = HERE.parent / "dist" / f"{NAME}-v{VERSION}.zip"
-FILES = sorted("""
-SKILL.md README.md LICENSE NOTICE.md SECURITY.md CHANGELOG.md
-scripts/audit.py scripts/simulate.py
-references/containment-policies.md references/limitations.md references/risk-scoring.md
-references/threat-model.md references/mcp-security.md
-templates/audit-report.md templates/containment-policy.json
-examples/insecure-agent.json examples/secure-agent.json examples/sample-report.md examples/sample-report.json
-""".split())
+FILES = sorted([
+    "SKILL.md",
+    "README.md",
+    "LICENSE",
+    "NOTICE.md",
+    "SECURITY.md",
+    "CHANGELOG.md",
+    "scripts/audit.py",
+    "scripts/simulate.py",
+    "references/containment-policies.md",
+    "references/limitations.md",
+    "references/risk-scoring.md",
+    "references/threat-model.md",
+    "references/mcp-security.md",
+    "templates/audit-report.md",
+    "templates/containment-policy.json",
+    "examples/insecure-agent.json",
+    "examples/secure-agent.json",
+    "examples/sample-report.md",
+    "examples/sample-report.json",
+])
 # A local release check, independent of the product detector. No raw snippets on errors.
 SUSPECT = re.compile(
     r"-----BEGIN (?:[A-Z ]*)PRIVATE KEY-----|(?:gh[pousr]_|github_pat_|sk-)[a-z0-9_-]{15,}|"
@@ -32,7 +45,7 @@ SUSPECT = re.compile(
     r"[a-z]+://[^/\s:]+:[^\s/@]+@|"
     r"""(?im:^\s*["']?[\w-]*(?:api[_-]?key|password|token|secret)["']?\s*[:=]\s*["']?[a-z0-9+/_-]{4,})|"""
     r"[a-z]:[\\/]Users[\\/]|/(?:Users|home)/[a-z0-9._-]+/|"
-    r"[\w.-]+@[\w.-]+\.[a-z]{2,}|\b[A-Za-z0-9+/]{90,}={0,2}", re.I)
+    r"[\w.-]+@[\w.-]+\.[a-z]{2,}|\b[A-Za-z0-9+/]{90,}={0,2}", re.IGNORECASE)
 
 
 def require(condition, reason):
@@ -83,9 +96,15 @@ def validate(files):
             for node in ast.walk(tree):
                 if isinstance(node, (ast.Import, ast.ImportFrom)):
                     mods = [node.module] if isinstance(node, ast.ImportFrom) else [i.name for i in node.names]
-                    require(set(mods) <= {"argparse","hashlib","itertools","json","os","pathlib",
+                    require(not getattr(node, "level", 0) and set(mods) <= {"argparse","hashlib","itertools","json","os","pathlib",
                                           "re","stat","sys","tomllib"}, "Unexpected script import")
             print(name, len(raw), "bytes,", len(logic.encode()), "bytes from first function")
+    require(json.loads(files["examples/sample-report.json"])["version"] == VERSION,
+            "Stale example version")
+    for name in ("LICENSE", "README.md", "CHANGELOG.md"):
+        require(VERSION in files[name].decode(), "Missing release version in " + name)
+    require(f'VERSION = "{VERSION}"' in files["scripts/audit.py"].decode().splitlines(),
+            "Scanner version does not match package")
     # Strict subset used by this release. Full YAML also checked with skill-creator separately.
     front, body = files["SKILL.md"].decode().removeprefix("---\n").split("\n---\n", 1)
     rows = front.splitlines()
@@ -121,7 +140,7 @@ def verify(blob, files):
 
         def run(*argv, code=0, stdin=b""):
             r = subprocess.run([sys.executable, "-I", "-B", *argv], cwd=root, input=stdin,
-                               capture_output=True, timeout=90)
+                               capture_output=True, timeout=90, check=False)
             if r.returncode != code:
                 raise SystemExit("Isolated check failed with exit " + str(r.returncode))
             return r

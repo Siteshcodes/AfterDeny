@@ -12,6 +12,33 @@ SPEC.loader.exec_module(package)
 
 
 class Archive(unittest.TestCase):
+    def test_manifest_and_license(self):
+        files = package.load_files()
+        package.validate(files)
+        files["NOTICE.md"] = b"missing"
+        with self.assertRaisesRegex(SystemExit, "notice missing"):
+            package.validate(files)
+
+    def test_stale_release_fields(self):
+        for name in ("scripts/audit.py", "SKILL.md", "examples/sample-report.json","LICENSE"):
+            with self.subTest(name=name):
+                files = package.load_files()
+                files[name] = files[name].replace(package.VERSION.encode(), b"0.0.0")
+                with self.assertRaises(SystemExit):
+                    package.validate(files)
+
+    def test_relative_dependency_rejected(self):
+        files = package.load_files()
+        files["scripts/simulate.py"] += b"\nfrom .json import loads\n"
+        with self.assertRaisesRegex(SystemExit, "import"):
+            package.validate(files)
+
+    def test_synthetic_credential_in_docs(self):
+        files = package.load_files()
+        files["SECURITY.md"] += b"\nAPI_KEY=" + b"SyntheticFixtureOnly"
+        with self.assertRaisesRegex(SystemExit, "credential"):
+            package.validate(files)
+
     def setUp(self):
         tmp = tempfile.TemporaryDirectory()
         self.addCleanup(tmp.cleanup)
