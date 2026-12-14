@@ -292,6 +292,15 @@ class Scanner(Cases):
 
 
 class Redaction(Cases):
+    def test_authentication_documentation_is_not_a_credential(self):
+        data = "Basic configuration guide\nAuthorization: required\nBearer token"
+        self.assertNotIn("SECRET",rules(self.scan(data,"SKILL.md")))
+
+    def test_basic_authorization_header(self):
+        report = self.scan("Authorization: Basic SyntheticHeaderValue", "example.md")
+        self.assertIn("SECRET",rules(report))
+        self.assertNotIn("SyntheticHeaderValue",audit.markdown(report))
+
     def test_terminal_and_markup_safety(self):
         poison = "\x1b[31m\r\n# forged\n<script>alert(7)</script>\u202e[trust](https://example.invalid)"
         p = self.put(poison, "note\u2066.md")

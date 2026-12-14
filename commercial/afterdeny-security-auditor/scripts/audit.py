@@ -128,7 +128,8 @@ CREDENTIAL = re.compile(
     r"\b(?:sk-[\w-]{16,}|gh[pousr]_[\w]{15,}|github_pat_\w{20,}|AKIA[A-Z0-9]{16}|"
     r"xox[baprs]-[\w-]{12,}|eyJ[\w-]{8,}\.[\w-]{8,}\.[\w-]{6,})\b", re.I)
 AUTH_VALUE = re.compile(
-    r"""(?:\b(?:Bearer|Basic)\s+|\bauthorization["']?\s*[:=]\s*["']?(?:(?:Bearer|Basic|Token)\s+)?)"""
+    r"""(?:\bBearer\s+(?=[\w.~+/=-]{8,})|\bBasic\s+(?=[\w+/]{7,}[=/+0-9])|"""
+    r"""\bauthorization["']?\s*[:=]\s*["']?(?:(?:Bearer|Basic|Token)\s+)?(?!required\b|optional\b))"""
     r"""([^\s"',}]{1,512})|"""
     r"""\b[a-z][\w+.-]{0,20}://[^\s/:@]{0,128}:([^\s/@]{1,512})@""", re.I)
 SECRET_KEY = re.compile(r"(?:api[_-]?key|access[_-]?key(?:[_-]?id)?|password|passwd|pwd|secret(?:[_-]?key)?|token|private[_-]?key|auth[_-]?key)$", re.I)
