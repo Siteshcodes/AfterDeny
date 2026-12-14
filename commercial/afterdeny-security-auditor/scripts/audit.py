@@ -31,6 +31,9 @@ COMMON = {"agent.json", "agents.md", "claude.md", "config.toml", "skill.md",
 # Labels and evidence are curated constants. Never interpolate target strings.
 # Severity, response, observation, consequence, remediation.
 RULES = {
+    "CONTROL": ("low", "BLOCK", "Directional formatting or terminal escape in input",
+                "Displayed text could obscure the underlying value.",
+                "Inspect the original code points locally before approving this content."),
     "JSON_DUPLICATE": ("medium", "BLOCK", "Repeated key in one JSON object",
                        "Different readers may act on different values.",
                        "Remove the duplicate and confirm one intended value before use."),
@@ -160,6 +163,7 @@ SHAPES = {"mcpservers": dict, "servers": dict, "tools": (list, str)}
 PLACEHOLDERS = {"", "null", "none", "redacted", "[redacted]", "changeme", "true", "false"}
 REFERENCES = ("$", "<", "{", "env:", "vault:", "secret://", "***")
 TITLES = {
+    "CONTROL": "Display ambiguity",
     "JSON_DUPLICATE": "JSON key uniqueness", "FS": "Filesystem scope", "SENSITIVE": "Sensitive resource",
     "SHELL": "Command capability", "NET": "Outbound access", "TOOLS": "Tool selection",
     "ISOLATION": "Execution isolation", "APPROVAL": "Approval bypass", "CONFIRM": "Confirmation boundary",
@@ -190,6 +194,7 @@ NOTES = [
     "Text checks can miss indirect wording, encodings, multiline values and uncommon settings.",
     "File IDs conceal unknown names. Skipped entries and excluded subtrees are outside coverage.",
 ]
+DISPLAY = re.compile(r"[\x1b\x9b\u202a-\u202e\u2066-\u2069]")
 
 def literal(value):
     value = value.strip().casefold()
@@ -197,6 +202,8 @@ def literal(value):
 
 
 def prose(line, number, emit):
+    if DISPLAY.search(line):
+        emit("CONTROL", number, "medium")
     if (CREDENTIAL.search(line) or any(literal(m[1] or m[2]) for m in AUTH_VALUE.finditer(line))
             or any(SECRET_KEY.search(k) and literal(v) for k, v in ASSIGN.findall(line))):
         emit("SECRET", number, "medium")
@@ -370,6 +377,8 @@ def inspect_text(text, ext, emit, inventory):
         for key, val in node.items():
             loc = next(numbers, None) if numbers else None
             locations[key] = loc
+            if DISPLAY.search(key) or (isinstance(val, str) and DISPLAY.search(val)):
+                emit("CONTROL", loc, "medium")
             if not schema and isinstance(val, str):
                 if SECRET_KEY.search(key) and literal(val):
                     emit("SECRET", loc, "medium")

@@ -292,6 +292,39 @@ class Scanner(Cases):
 
 
 class Redaction(Cases):
+    def test_terminal_and_markup_safety(self):
+        poison = "\x1b[31m\r\n# forged\n<script>alert(7)</script>\u202e[trust](https://example.invalid)"
+        p = self.put(poison, "note\u2066.md")
+        for fmt in ("markdown","json"):
+            run = call("--path",p,"--format",fmt)
+            self.assertEqual(run.returncode,0)
+            data = (run.stdout+run.stderr).decode()
+            self.assertIn("CONTROL",data)
+            for marker in ("forged", "<script>", "example.invalid", "\x1b", "\u202e", "\u2066", "note"):
+                self.assertNotIn(marker,data)
+            if fmt == "json":
+                self.assertEqual(len(json.loads(data)["findings"]),1)
+
+    def test_escaped_controls_in_json(self):
+        marker = "\u202drewritten"
+        report = self.scan({marker: "value", "message":"\x1b[2J"})
+        self.assertIn("CONTROL",rules(report))
+        self.assertNotIn("rewritten",audit.markdown(report)+json.dumps(report))
+
+    def test_argument_errors_drop_unsafe_text(self):
+        marker = "\x1b[2J\u2067SyntheticDiagnostic"
+        for name,args in [("audit",["--path",self.scope,"--format",marker]),
+                          ("simulate",[marker])]:
+            run = call(*args,script=name)
+            self.assertEqual(run.returncode,2)
+            self.assertNotIn(b"SyntheticDiagnostic",run.stderr+run.stdout)
+            self.assertNotIn(b"\x1b",run.stderr+run.stdout)
+
+    def test_long_evidence_is_constant_size(self):
+        def observation(chars):
+            return rules(self.scan({"password":"Synthetic" + "x"*chars}))["SECRET"]
+        self.assertEqual(observation(10),observation(100000))
+
     def test_mcp_header_and_url(self):
         marker = "SyntheticHeaderOnly"
         for item in [{"headers":{"Authorization":"Token "+marker}},
