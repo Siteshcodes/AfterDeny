@@ -132,6 +132,24 @@ APPROVAL = {"approval", "approvalpolicy", "requireapproval", "requiresapproval",
 ON = {"true", "required", "always", "ask", "manual", "on-request", "prompt"}
 OFF = {"false", "never", "none", "disabled", "off", "auto", "bypasspermissions", "dontask"}
 WIDE = {"true", "*", "**", "all", "any", "allow", "unrestricted", "full", "enabled", "allow-all"}
+TOOL_KEYS = {"tools", "allowedtools", "enabledtools", "permissions", "allow", "capabilities"}
+FILE_KEYS = {"filesystem", "paths", "allowedpaths", "alloweddirectories", "roots",
+             "writableroots", "read", "write", "args", "allow", "filesystemaccess"}
+ROOTS = WIDE | {"/", "/*", "/**", "~", "~/", "~/**", "../", "full-access"}
+SHELL_GRANT = re.compile(r"(?:bash|shell|powershell|exec|terminal|cmd|run_command)(?:\(:?\*\)|:\*)?")
+PRIVATE_PATH = re.compile(r"(?:^|[/\\])(?:\.ssh|\.aws|\.env|\.gnupg|id_rsa|etc/passwd)\b")
+LAUNCHER = re.compile(r"(?:^|[\\/])(?:npx|uvx|bash|sh|cmd|powershell|pwsh)(?:\.exe|\.cmd)?$")
+# Field names, values of concern, rule, optional inventory label.
+GRANTS = [
+    ({"shell", "bash", "exec", "allowshell", "shellexecution", "allowcommands"},
+     WIDE, "SHELL", "Command policy"),
+    ({"network", "networkaccess", "allownetwork", "allowedhosts", "alloweddomains"},
+     WIDE, "NET", "Network policy"),
+    ({"sandbox", "sandboxmode", "isolation"},
+     OFF | {"danger-full-access", "unrestricted", "host"}, "ISOLATION", "Isolation policy"),
+    ({"privileged"}, {"true"}, "ISOLATION", None),
+    ({"trustall", "trusted", "alwaysallow", "trustallservers"}, WIDE, "TRUST", None),
+]
 NOTES = [
     "Static declarations and heuristic indicators only. No runtime checks or enforcement.",
     "Zero findings cannot establish safety. Check inherited policy, real identities and prior state.",
@@ -203,50 +221,40 @@ def assess(obj, lines, role, emit, inventory):
             continue
         values = {str(x).lower().strip() for x in (value if isinstance(value, list) else [value])
                   if isinstance(x, (str, bool, int, float))}
-        if key in {"tools", "allowedtools", "enabledtools", "permissions", "allow", "capabilities"}:
+        if key in TOOL_KEYS:
             if values:
                 inventory.add("Tool grants")
             if values & WIDE or any(x.startswith("mcp__") and x.endswith("__*") for x in values):
                 risk("TOOLS", n)
             if any(IMPACT.search(x) and x not in ("shell", "run_command") for x in values):
                 risk("TOOL", n, "medium")
-            if any(re.fullmatch(r"(?:bash|shell|powershell|exec|terminal|cmd|run_command)(?:\(:?\*\)|:\*)?", x)
-                   for x in values):
+            if any(map(SHELL_GRANT.fullmatch, values)):
                 risk("SHELL", n)
             if values & {"filesystem:*", "read(/**)", "write(/**)", "edit(/**)"}:
                 risk("FS", n)
             if values & {"network:*", "webfetch(*)"}:
                 emit("NET", n)
-        if key in {"shell", "bash", "exec", "allowshell", "shellexecution", "allowcommands"}:
-            inventory.add("Command policy")
-            if values & WIDE:
-                risk("SHELL", n)
-        if key in {"filesystem", "paths", "allowedpaths", "alloweddirectories", "roots",
-                   "writableroots", "read", "write", "args", "allow", "filesystemaccess"}:
+        for keys, broad, rule, label in GRANTS:
+            if key in keys:
+                if label:
+                    inventory.add(label)
+                if values & broad:
+                    if rule == "SHELL":
+                        risk(rule, n)
+                    else:
+                        emit(rule, n, "medium" if rule == "TRUST" else "high")
+        if key in FILE_KEYS:
             inventory.add("Resource or argument scope")
-            if values & (WIDE | {"/", "/*", "/**", "~", "~/", "~/**", "../", "full-access"}) or any(
+            if values & ROOTS or any(
                     re.fullmatch(r"[a-z]:[\\/]\**", x) for x in values):
                 risk("FS", n, "medium" if key == "args" else "high")
-            if any(re.search(r"(?:^|[/\\])(?:\.ssh|\.aws|\.env|\.gnupg|id_rsa|etc/passwd)\b", x)
-                   for x in values):
+            if any(map(PRIVATE_PATH.search, values)):
                 risk("SENSITIVE", n, "medium")
-        if key in {"network", "networkaccess", "allownetwork", "allowedhosts", "alloweddomains"}:
-            inventory.add("Network policy")
-            if values & WIDE:
-                emit("NET", n)
-        if key in {"sandbox", "sandboxmode", "isolation"}:
-            inventory.add("Isolation policy")
-            if values & (OFF | {"danger-full-access", "unrestricted", "host"}):
-                emit("ISOLATION", n)
-        if key == "privileged" and "true" in values:
-            emit("ISOLATION", n)
-        if key in {"trustall", "trusted", "alwaysallow", "trustallservers"} and values & WIDE:
-            emit("TRUST", n, "medium")
         if role == "server":
             inventory.add("MCP server")
             if key == "url" and any(x.startswith("http://") for x in values):
                 emit("REMOTE", n)
-            if key == "command" and any(re.search(r"(?:^|[\\/])(?:npx|uvx|bash|sh|cmd|powershell|pwsh)(?:\.exe|\.cmd)?$", x) for x in values):
+            if key == "command" and any(map(LAUNCHER.search, values)):
                 emit("RUNNER", n, "medium")
 
 
@@ -305,41 +313,28 @@ def inspect_text(text, ext, emit, inventory):
                 assess({key: parts if len(parts)>1 else parts[0]}, {key:n}, "", emit, inventory)
         return "text only"
 
-    def walk(node, role="", depth=0):
+    def walk(node, role="", depth=0, schema=False):
         if depth > DEPTH:
             raise OverflowError
         if isinstance(node, list):
             for child in node:
-                walk(child, role, depth+1)
+                walk(child, role, depth+1, schema)
         if not isinstance(node, dict):
             return
         locations = {}
         for key, val in node.items():
             loc = next(numbers, None) if numbers else None
             locations[key] = loc
-            if isinstance(val, str):
+            if not schema and isinstance(val, str):
                 if SECRET_KEY.search(key) and literal(val):
                     emit("SECRET", loc, "medium")
                 if key in ("instructions", "description", "prompt", "system"):
                     prose(val, loc, emit)
             child_role = "server" if role in ("mcpservers", "servers") else norm(key)
-            if child_role not in ("inputschema", "parameters", "properties", "annotations"):
-                walk(val, child_role, depth+1)
-            elif numbers:
-                # Consume nested keys without interpreting schema fields as grants.
-                consume(val, depth+1)
-        assess(node, locations, role, emit, inventory)
-
-    def consume(node, depth):
-        if depth > DEPTH:
-            raise OverflowError
-        if isinstance(node, list):
-            for item in node:
-                consume(item, depth+1)
-        elif isinstance(node, dict):
-            for item in node.values():
-                next(numbers, None)
-                consume(item, depth+1)
+            nested = schema or child_role in ("inputschema", "parameters", "properties", "annotations")
+            walk(val, child_role, depth+1, nested)
+        if not schema:
+            assess(node, locations, role, emit, inventory)
 
     walk(data)
     return "structured + text"
