@@ -227,6 +227,68 @@ class Redaction(Cases):
 
 
 class Files(Cases):
+    def test_escaped_descendant_never_opened(self):
+        p = self.put({"shell":True})
+        other = self.root / "scope-other" / p.name
+        original = Path.resolve
+        def resolve(path, **kwargs):
+            return other if path == p else original(path, **kwargs)
+        with patch.object(Path, "resolve", resolve), patch.object(os, "open") as opened:
+            result = audit.audit(self.scope)
+        opened.assert_not_called()
+        self.assertEqual(result["skipped"][0]["reason"], "outside local scope")
+
+    def test_absolute_references_do_not_expand_scope(self):
+        outside = self.root / "unrelated.json"
+        outside.write_text('{"shell":true}')
+        p = self.put({"include":str(outside), "paths":["../../elsewhere"]})
+        with patch.object(os, "open", wraps=os.open) as opened:
+            report = audit.audit(self.scope)
+        self.assertEqual([c.args[0] for c in opened.call_args_list], [p])
+        self.assertNotIn("SHELL", rules(report))
+
+    def test_changed_identity_before_read(self):
+        self.put({"shell":True})
+        with patch.object(os.path, "samestat", return_value=False):
+            result = audit.audit(self.scope)
+        self.assertFalse(result["inspected"])
+        self.assertTrue(result["incomplete"])
+
+    def test_new_hard_link_before_read(self):
+        self.put({"shell":True})
+        original = os.fstat
+        def changed(fd):
+            info = list(original(fd))
+            info[3] = 2
+            return os.stat_result(info)
+        with patch.object(os,"fstat",changed):
+            self.assertFalse(audit.audit(self.scope)["inspected"])
+
+    def test_output_is_never_a_symlink(self):
+        target = self.root / "private.md"
+        target.write_text("keep")
+        alias = self.root / "alias.md"
+        try:
+            alias.symlink_to(target)
+        except OSError as exc:
+            if os.name == "nt" and exc.winerror == 1314:
+                self.skipTest("Windows symlink privilege unavailable")
+            raise
+        self.assertEqual(call("--path",self.put({}),"--output",alias).returncode,2)
+        self.assertEqual(target.read_text(),"keep")
+
+    def test_explicit_link_root(self):
+        target = self.put({"shell":True})
+        alias = self.root / "alias.json"
+        try:
+            alias.symlink_to(target)
+        except OSError as exc:
+            if os.name == "nt" and exc.winerror == 1314:
+                self.skipTest("Windows symlink privilege unavailable")
+            raise
+        with self.assertRaises(ValueError):
+            audit.audit(alias)
+
     def test_empty(self):
         self.assertEqual(call("--path",self.scope).returncode,3)
 

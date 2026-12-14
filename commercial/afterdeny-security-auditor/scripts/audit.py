@@ -352,6 +352,8 @@ def reference(rel):
 
 
 def audit(root):
+    root = checked(os.fspath(root))
+    device = root.lstat().st_dev
     files, skipped, findings = [], [], []
     budget, remaining, partial = BUDGET, ENTRIES, False
 
@@ -368,6 +370,8 @@ def audit(root):
             info = path.lstat()
             if linked(info):
                 return skip(ref, "link or reparse point")
+            if info.st_dev != device or not path.resolve(strict=True).is_relative_to(root):
+                return skip(ref, "outside local scope")
             if stat.S_ISDIR(info.st_mode):
                 if depth and path.name.lower() in EXCLUDE:
                     return skip(ref, "excluded directory", False)
@@ -393,7 +397,8 @@ def audit(root):
             fd = os.open(path, os.O_RDONLY | getattr(os, "O_NOFOLLOW", 0)
                          | getattr(os, "O_BINARY", 0) | getattr(os, "O_NONBLOCK", 0))
             with os.fdopen(fd, "rb") as source:
-                if not os.path.samestat(info, os.fstat(fd)):
+                opened = os.fstat(fd)
+                if not os.path.samestat(info, opened) or opened.st_nlink != 1:
                     return skip(ref, "changed file")
                 raw = source.read(min(budget, LIMIT)+1)
             budget -= len(raw)
@@ -502,7 +507,7 @@ def main():
     if args.file_id is not None:
         print(reference(Path(args.file_id)))
         return 0
-    report = audit(checked(args.path))
+    report = audit(args.path)
     data = (json.dumps(report, indent=2) if args.format == "json" else markdown(report)) + "\n"
     if args.output:
         try:
