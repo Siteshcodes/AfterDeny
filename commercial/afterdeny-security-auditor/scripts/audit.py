@@ -434,6 +434,7 @@ def reference(rel):
 
 def audit(root):
     root = checked(os.fspath(root))
+    boundary = root.resolve(strict=True)
     device = root.lstat().st_dev
     files, skipped, findings = [], [], []
     budget, remaining, partial = BUDGET, ENTRIES, False
@@ -451,7 +452,7 @@ def audit(root):
             info = path.lstat()
             if linked(info):
                 return skip(ref, "link or reparse point")
-            if info.st_dev != device or not path.resolve(strict=True).is_relative_to(root):
+            if info.st_dev != device or not path.resolve(strict=True).is_relative_to(boundary):
                 return skip(ref, "outside local scope")
             if stat.S_ISDIR(info.st_mode):
                 if depth and path.name.lower() in EXCLUDE:

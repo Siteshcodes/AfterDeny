@@ -397,6 +397,20 @@ class Redaction(Cases):
 
 
 class Files(Cases):
+    def test_canonical_alias_for_scope_and_file(self):
+        self.put({"shell":True})
+        canonical = self.root / "canonical"
+        def resolve(path, **kwargs):
+            return canonical / path.relative_to(self.scope)
+        with patch.object(Path,"resolve",resolve):
+            self.assertIn("SHELL",rules(audit.audit(self.scope)))
+
+    def test_native_temp_path_without_expanding_short_names(self):
+        with tempfile.TemporaryDirectory() as directory:
+            p = Path(directory)/"SKILL.md"
+            p.write_text("shell: true")
+            self.assertIn("SHELL",rules(audit.audit(p)))
+
     def test_mcp_launch_and_yaml_tags_remain_data(self):
         import socket
         trigger = self.root / "would-have-run"
