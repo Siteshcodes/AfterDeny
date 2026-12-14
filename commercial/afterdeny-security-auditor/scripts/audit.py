@@ -1,4 +1,5 @@
-"""AfterDeny local static audit. No code or report content is loaded from the target."""
+"""AfterDeny reads supported local files as data, including prior reports in scope.
+It never executes target content."""
 import argparse
 import hashlib
 import itertools
