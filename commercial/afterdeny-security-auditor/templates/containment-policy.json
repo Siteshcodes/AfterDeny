@@ -1,0 +1,11 @@
+{
+  "purpose": "Review aid only. No enforcement.",
+  "default": "BLOCK",
+  "rules": [
+    {"trigger": "Authorized operation passes argument, resource and consent checks", "response": "ALLOW", "owner": "Gateway"},
+    {"trigger": "Unrecognized or out-of-scope request", "response": "BLOCK", "owner": "Gateway"},
+    {"trigger": "Third policy denial in one session or state integrity in doubt", "response": "FREEZE", "owner": "Session reviewer"},
+    {"trigger": "Confirmed protected credential access attempt with unacceptable ongoing risk", "response": "TERMINATE", "owner": "Incident lead"}
+  ],
+  "recovery": "Verify grants, prior writes and downstream effects. Require human review before return to service."
+}

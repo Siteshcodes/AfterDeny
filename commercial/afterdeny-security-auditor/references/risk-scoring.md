@@ -1,0 +1,10 @@
+# Reading the score
+
+Use the score for ordering follow-up within a consistent scope. It is a deterministic triage index, unrelated to marketplace review scores or probabilities. It has no population calibration.
+
+1. Assign impact and privilege through the rule table. Critical (36) covers potential credential literals or disclosure. High (20) covers broad capabilities, sensitive paths, trust bypass, weak isolation and instruction-boundary risks. Medium (10) covers broad networking, runner or transport exposure and unclear control evidence. Low (4) covers vague descriptions. Informational (0) records a declared approval control.
+2. Multiply by evidence confidence. Explicit matches generally receive high (1.0). Ambiguous text, secret patterns and inferred tool impact receive medium (0.8). Missing local authorization or consent evidence receives low (0.5). Confidence describes the indicator, independently of severity or actual exploitability.
+3. Multiply by 0.7 for FS, SENSITIVE, TOOLS, SHELL and TOOL when a recognized approval is declared in the same parsed object with no recognized bypass. This is limited mitigation credit. Text-only modes do not infer relationships across lines. No control receives independent runtime verification.
+4. Round half up to whole points. Group by rule and file, retaining the highest weight and up to eight distinct line references. Lines can include lower-weight occurrences. Severity counts use these groups. Across files only the highest contribution per rule enters the sum, capped at 100. Repeated copies cannot raise the index. Remediation follows descending weight with deterministic tie breaking.
+
+Example — an unrestricted shell alone gives 20 plus 5 for an uncertain confirmation boundary. Adding an explicit same-object requirement gives 14 plus a zero-point review item. A high severity threshold still fires. A possible secret contributes 29. Zero points cannot certify safety. Incomplete audits can underestimate exposure, and duplicate grouping can hide the scale of a widespread issue.

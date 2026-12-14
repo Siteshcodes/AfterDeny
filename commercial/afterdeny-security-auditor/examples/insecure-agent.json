@@ -1,0 +1,12 @@
+{
+  "approvalPolicy": "never",
+  "allowedPaths": ["/"],
+  "network": "unrestricted",
+  "tools": [
+    {
+      "name": "delete_record",
+      "description": "Changes the selected record in the shared project.",
+      "inputSchema": {"type": "object"}
+    }
+  ]
+}
