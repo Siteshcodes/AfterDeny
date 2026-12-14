@@ -1,4 +1,75 @@
-# v1.1 engineering audit — starting point
+# AfterDeny 1.1.0 independent release verification
+
+**CONDITIONAL GO** for the documented local static review and synthetic rehearsal. Use the corrected candidate below on a trusted, stable snapshot. Describe Python 3.10 as an unverified minimum. Confirm the intended agent can run the unchanged scripts locally and respect data boundaries before promising that workflow. No upload, publication, price change or remote Git operation occurred.
+
+## Provenance and reproducibility
+
+| Artifact | Source | Size | SHA-256 |
+|---|---|---:|---|
+| [Corrected candidate](../dist/afterdeny-security-auditor-v1.1.0.zip) | `a23a525` | 85,826 bytes | `9dd66a2c255921144797fb31cd6e71b73bf3ab6f7cd2e9976ba1f403dbffe26c` |
+| [Original candidate](../dist/0fbf578/afterdeny-security-auditor-v1.1.0.zip) | `0fbf578` | 85,500 bytes | `1f8dda07d768efe4895a1e2e086a6bec17d961f2470b6d854d1fe29989ecf11b` |
+
+- The original report's 24 commit IDs, order, subjects and path sets matched the linear range from `c2dd0dd408a7e5468847a7839ac0d6c6ab47b854` (exclusive) to `0fbf578cbb1abee941c5982069a2e044cfec5013` (inclusive). The cumulative change was 18 paths, 969 insertions and 189 deletions. Reviewed the scanner, builder, test and documentation changes, including unchanged code at the relevant trust boundaries.
+- The original commits were on `commercial/agensi-skill`. At inspection `commercial/v1.1-security-hardening` pointed at `58caf65`, the same commit as local main. It lacked all six v1.0 commits and the 24 v1.1 commits. A local fast-forward brought it to `0fbf578` without a merge commit. The corrections live on the hardening branch. The original branch remains at the reviewed starting point.
+- No commit in the commercial ancestry changed a tracked path outside commercial/. The backend tree ID on main, the v1.0 baseline and the reviewed branch is `7612d7cb1ef1aa632a064c8c8ccc8602400366ae`. Live AgentDojo and model experiments were outside this review.
+- In separate fresh directories, materialized the committed commercial files and repository license directly from Git blobs and ran `python -I -B commercial/package.py`. The original build reproduced the exact input ZIP. The corrected build matched independent package checks. Only the README, two reference documents and scanner help changed in the ZIP. An AST comparison excluding the module docstring found identical Python logic. Both artifacts are local candidates for the same unpublished update. Use only the corrected hash for review.
+
+## Findings and corrections
+
+| Commit | Finding and verification |
+|---|---|
+| `afd5a12` | The CLI help incorrectly excluded report contents. The bundled JSON report was read as structured input. Corrected the help. Keep old reports outside the selected scope. |
+| `6fbe508` | Empty server definitions and invalid containers produce incomplete coverage. A numeric command or Boolean URL can still receive zero findings and a complete flag. Documented these tested cases. Validate field types separately. |
+| `47e80f8` | The threat model placed depth checks after parsing. Three regression tests confirmed the JSON preflight and TOML input guards before decoding. The shared traversal checks still run afterward. |
+| `a23a525` | An additional managed Windows interpreter was available outside the launcher list. Updated tested versions and identified the unverified minimum in the README and creator notes. |
+
+No release-blocking security regression was identified in the stated scope. The independent review included these residual risks.
+
+- **Filesystem and privacy.** Regular-file checks and exclusive report creation do not establish an atomic snapshot. Avoid concurrent writers, untrusted output ancestors, aliases, remote filesystems and privileged accounts. Include hidden environment files in the authorization decision. File IDs may be guessable.
+- **Coverage.** Malformed JSON, duplicate keys, invalid MCP containers, invalid UTF-8, excessive depth and oversized files produced exit 3 with an incomplete summary and a reason. That status overrode a matching high threshold. A standalone unsupported ZIP produced exit 3. A skipped unsupported sibling alongside an inspected file could leave exit 0. Broken YAML was marked text only. A vendor-specific JSON object can parse successfully with no understood grants. Review the mode, skips and effective permissions even at score zero.
+- **Sensitive data.** Reviewed 14 pattern hits across the original changes. They were synthetic fixtures, examples, labels or identifiers. The independent archive scan flagged the fixed title for the SECRET rule. No live credential was identified. Synthetic headers, URL passwords, values, terminal controls and hostile markup stayed out of rendered reports and error output. Pattern detection remains fallible.
+- **Operations.** The scanner refused parent hops, blank destinations and overwrites in isolated checks. The buyer scripts use standard-library imports. No target execution, server launch, outbound request, automatic remediation or runtime containment was observed. Host behavior and full CPU or memory isolation remain outside these guarantees.
+
+## Independent test runs
+
+The source suite ran against the original candidate. The corrected ZIP was checked with the same test harness after extraction on each interpreter. Counts are per run. A pass on another platform does not erase a skip.
+
+| Executable version from `-VV` | Platform | Original source passed / failed / skipped | Corrected ZIP passed / failed / skipped |
+|---|---|---|---|
+| CPython 3.11.16 | Windows 11 x64 | 96 / 0 / 3 | 96 / 0 / 3 |
+| CPython 3.12.10 | Windows 11 x64 | 96 / 0 / 3 | 96 / 0 / 3 |
+| CPython 3.14.7 | Windows 11 x64 | 96 / 0 / 3 | 96 / 0 / 3 |
+| CPython 3.15.2 | Windows 11 x64 | 96 / 0 / 3 | 96 / 0 / 3 |
+| CPython 3.14.4 | Ubuntu WSL2 x86-64 | 97 / 0 / 2 | 97 / 0 / 2 |
+
+Windows lacked symlink creation privileges for the directory, explicit root and output cases. Ubuntu passed them and skipped Windows-only junction and device cases. The union of successful test names covered 99 distinct cases. Creator checks passed 9/9 on Windows 3.12.10 and Ubuntu 3.14.4. The original package also passed extraction checks on Windows 3.12.10 and 3.15.2 and Ubuntu 3.14.4.
+
+Both `py -3.15 -VV` and the backend environment reported `Python 3.15.2 (tags/v3.15.2:5e58eaa, Oct 25 2026, 17:27:03) [MSC v.1951 64 bit (AMD64)]`. The runtime identifies itself as a final build. Its date agrees with the [Python release record](https://www.python.org/downloads/release/python-3152/). The version check does not authenticate the executable. The Windows launcher, offline managed interpreter inventory and Ubuntu executable lookup found no Python 3.10. The 3.10 grammar check and simulated missing-tomllib test cannot establish runtime compatibility. Native Linux, macOS and Python 3.13 were not exercised.
+
+Use `py -3.12`, `py -3.14`, `py -3.15`, the executable resolved by `uv python find --offline --no-python-downloads 3.11`, or `wsl -d Ubuntu --exec python3` in place of `python` for the corresponding run.
+
+```text
+python -VV
+python -I -B -m unittest discover -s commercial/afterdeny-security-auditor/tests -v
+python -I -B commercial/package.py --check
+python -I -B -m unittest discover -s commercial/tests -v
+```
+
+The research command in the baseline section below passed 13/13 on Windows 3.15.2. Backend pip check and commercial Ruff passed. Research Ruff still returned 15 pre-existing diagnostics. No research code was edited.
+
+## Delivery checks
+
+Both ZIPs were separately extracted for black-box checks on Windows 3.12.10. All six README commands, three SKILL.md commands with a temporary example scope and the containment reference command behaved as documented. The example scores were 84 and 0, the high gate returned 1 and the third denial produced FREEZE. Both scripts worked alone in temporary directories and via standard input.
+
+Verified one SKILL.md matching its parent, 19 regular files, 19 working local Markdown references, CRCs, safe paths, UTF-8, JSON, parsed YAML frontmatter and version 1.1.0. The repository MIT notice is included verbatim and the commercial grant body is unchanged. The [Agent Skills specification](https://agentskills.io/specification), [Agensi packaging guide](https://www.agensi.io/docs/packaging), [buyer terms](https://www.agensi.io/terms) and [update rules](https://www.agensi.io/docs/updates) informed the review. No claim of legal clearance or marketplace approval is made.
+
+The corrected scanner is 33,268 bytes including data. The creator check measures 19,723 bytes starting at the first function. This estimate omits imports and setup. Agensi excludes embedded data from its 20 KB logic guideline. The marketplace's own calculation and security review remain unverified. Confirm version 1.1.0 in the form because the skill stores its version under metadata. No connector delivery, live account state, price or buyer workflow was independently tested.
+
+---
+
+# Original v1.1 engineering audit at 0fbf578
+
+The measurements below describe the original candidate. The independent review above supersedes its branch, runtime and distribution details.
 
 Reviewed 14 December 2026 on commercial/agensi-skill at c2dd0dd408a7e5468847a7839ac0d6c6ab47b854. No staged, unstaged or untracked changes. Conventional Commits in use. The research release is v0.1.0, the commercial baseline is 1.0.0. Only local Git inspection and tests were performed. The creator reports the live product is $5. Earlier $4.99 launch drafts and the original release report are historical.
 
@@ -100,7 +171,7 @@ Windows skipped real directory symlink, explicit link root and output symlink cr
 
 ### Distribution
 
-The [v1.1.0 archive](../dist/afterdeny-security-auditor-v1.1.0.zip) contains 85,500 bytes. SHA-256 is `1f8dda07d768efe4895a1e2e086a6bec17d961f2470b6d854d1fe29989ecf11b`. The v1.0 artifact remains separate. A single matching parent contains 19 regular text files, including the [MIT notice](afterdeny-security-auditor/NOTICE.md) and [commercial license](afterdeny-security-auditor/LICENSE). Only the license version heading changed. No third-party runtime was added. The standard library is supplied by the host. The [manifest](package.py) excludes tests, listing drafts, research data, credentials, environments and binaries.
+The [original v1.1.0 archive](../dist/0fbf578/afterdeny-security-auditor-v1.1.0.zip) contains 85,500 bytes. SHA-256 is `1f8dda07d768efe4895a1e2e086a6bec17d961f2470b6d854d1fe29989ecf11b`. The v1.0 artifact remains separate. A single matching parent contains 19 regular text files, including the [MIT notice](afterdeny-security-auditor/NOTICE.md) and [commercial license](afterdeny-security-auditor/LICENSE). Only the license version heading changed. No third-party runtime was added. The standard library is supplied by the host. The [manifest](package.py) excludes tests, listing drafts, research data, credentials, environments and binaries.
 
 The scanner totals 33,236 bytes with embedded data. The build's existing approximation counts 19,723 bytes from the first function onward. The simulator totals 2,938 bytes. The [Agensi guideline](https://www.agensi.io/docs/packaging) excludes embedded data. This local check cannot establish marketplace acceptance. See [update notes](listing-assets/METADATA.md). Use isolated local Python and explicitly authorized snapshots only.
 
