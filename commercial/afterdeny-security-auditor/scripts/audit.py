@@ -605,7 +605,7 @@ def main():
         return 0
     report = audit(args.path)
     data = (json.dumps(report, indent=2) if args.format == "json" else markdown(report)) + "\n"
-    if args.output:
+    if args.output is not None:
         try:
             dest = checked(args.output, True)
             with os.fdopen(os.open(dest, os.O_CREAT | os.O_EXCL | os.O_WRONLY |

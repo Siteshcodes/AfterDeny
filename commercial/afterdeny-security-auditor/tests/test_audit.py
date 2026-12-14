@@ -406,6 +406,12 @@ class Redaction(Cases):
 
 
 class Files(Cases):
+    def test_empty_destination_never_falls_back_to_console(self):
+        run = call("--path",self.put({"shell":True}),"--output","")
+        self.assertEqual(run.returncode,2)
+        self.assertEqual(run.stdout,b"")
+        self.assertIn(b"Cannot create report",run.stderr)
+
     def test_canonical_alias_for_scope_and_file(self):
         self.put({"shell":True})
         canonical = self.root / "canonical"
