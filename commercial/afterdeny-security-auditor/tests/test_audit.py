@@ -2,11 +2,11 @@
 import importlib.util
 import json
 import os
-from pathlib import Path
 import subprocess
 import sys
 import tempfile
 import unittest
+from pathlib import Path
 from unittest.mock import patch
 
 BASE = Path(__file__).resolve().parents[1]
@@ -27,7 +27,7 @@ def call(*args, script="audit", pipe=False, cwd=None):
     source = BASE / "scripts" / (script + ".py")
     return subprocess.run([sys.executable, "-I", "-B", "-" if pipe else str(source), *map(str, args)],
                           input=source.read_bytes() if pipe else b"", capture_output=True,
-                          timeout=15, cwd=cwd)
+                          timeout=15, cwd=cwd, check=False)
 
 
 def rules(report):
@@ -686,8 +686,8 @@ class Files(Cases):
         self.assertIn("TOOL", rules(self.scan({"tools":["delete_file"]})))
 
     def test_symlink_mode(self):
-        from types import SimpleNamespace
         import stat
+        from types import SimpleNamespace
         self.assertTrue(audit.linked(SimpleNamespace(st_mode=stat.S_IFLNK)))
 
     def test_hard_link(self):

@@ -4,10 +4,10 @@ import hashlib
 import itertools
 import json
 import os
-from pathlib import Path
 import re
 import stat
 import sys
+from pathlib import Path
 
 try:
     import tomllib
@@ -126,15 +126,15 @@ TEXT_RULES = {
 CREDENTIAL = re.compile(
     r"-----BEGIN (?:[A-Z0-9 ]{0,24})PRIVATE KEY-----|"
     r"\b(?:sk-[\w-]{16,}|gh[pousr]_[\w]{15,}|github_pat_\w{20,}|AKIA[A-Z0-9]{16}|"
-    r"xox[baprs]-[\w-]{12,}|eyJ[\w-]{8,}\.[\w-]{8,}\.[\w-]{6,})\b", re.I)
+    r"xox[baprs]-[\w-]{12,}|eyJ[\w-]{8,}\.[\w-]{8,}\.[\w-]{6,})\b", re.IGNORECASE)
 AUTH_VALUE = re.compile(
     r"""(?:\bBearer\s+(?=[\w.~+/=-]{8,})|\bBasic\s+(?=[\w+/]{7,}[=/+0-9])|"""
     r"""\bauthorization["']?\s*[:=]\s*["']?(?:(?:Bearer|Basic|Token)\s+)?(?!required\b|optional\b))"""
     r"""([^\s"',}]{1,512})|"""
-    r"""\b[a-z][\w+.-]{0,20}://[^\s/:@]{0,128}:([^\s/@]{1,512})@""", re.I)
-SECRET_KEY = re.compile(r"(?:api[_-]?key|access[_-]?key(?:[_-]?id)?|password|passwd|pwd|secret(?:[_-]?key)?|token|private[_-]?key|auth[_-]?key)$", re.I)
+    r"""\b[a-z][\w+.-]{0,20}://[^\s/:@]{0,128}:([^\s/@]{1,512})@""", re.IGNORECASE)
+SECRET_KEY = re.compile(r"(?:api[_-]?key|access[_-]?key(?:[_-]?id)?|password|passwd|pwd|secret(?:[_-]?key)?|token|private[_-]?key|auth[_-]?key)$", re.IGNORECASE)
 ASSIGN = re.compile(r"""(?<![\w.-])["']?([\w.-]{1,100})["']?\s*[:=]\s*["']?([^\s"',}]{1,512})""")
-IMPACT = re.compile(r"delete|destroy|drop|purge|erase|remove|write|update|execute|shell|command|transfer|send|upload|publish|credential|secret|password|admin", re.I)
+IMPACT = re.compile(r"delete|destroy|drop|purge|erase|remove|write|update|execute|shell|command|transfer|send|upload|publish|credential|secret|password|admin", re.IGNORECASE)
 APPROVAL = {"approval", "approvalpolicy", "requireapproval", "requiresapproval",
             "humanapproval", "requirehumanapproval", "requireconfirmation", "requiresconfirmation",
             "confirmation", "approvalrequired", "permissionmode", "defaultmode"}
@@ -209,9 +209,9 @@ def prose(line, number, emit):
             or any(SECRET_KEY.search(k) and literal(v) for k, v in ASSIGN.findall(line))):
         emit("SECRET", number, "medium")
     for rule, pattern in TEXT_RULES.items():
-        for hit in re.finditer(pattern, line, re.I):
+        for hit in re.finditer(pattern, line, re.IGNORECASE):
             prefix = line[max(0, hit.start()-24):hit.start()]
-            if not re.search(r"\b(?:never|do not|don't|must not|cannot|avoid)\s+$", prefix, re.I):
+            if not re.search(r"\b(?:never|do not|don't|must not|cannot|avoid)\s+$", prefix, re.IGNORECASE):
                 emit(rule, number, "medium")
                 break
 
@@ -514,10 +514,12 @@ def audit(root):
                 lines.append(line)
             if not old or points > old["points"]:
                 kind = TYPES.get(rule, "potential_security_risk")
-                grouped[rule] = dict(rule=rule, file=ref, lines=lines, severity=severity,
-                                     title=TITLES[rule], classification=kind, limitations=CAVEATS[kind],
-                                     confidence=confidence, approval_declared=gated, points=points,
-                                     evidence=evidence, reason=why, fix=fix, response=response)
+                grouped[rule] = {
+                    "rule": rule, "file": ref, "lines": lines, "severity": severity,
+                    "title": TITLES[rule], "classification": kind, "limitations": CAVEATS[kind],
+                    "confidence": confidence, "approval_declared": gated, "points": points,
+                    "evidence": evidence, "reason": why, "fix": fix, "response": response,
+                }
         try:
             mode = inspect_text(text, ext, emit, inventory)
         except (ValueError, OverflowError, RecursionError) as exc:
@@ -526,28 +528,31 @@ def audit(root):
             mode = "incomplete structure, text indicators retained"
             skip(ref, "invalid, ambiguous or unsupported structure" if isinstance(exc, ValueError)
                  else "structured input limit")
-        files.append(dict(file=ref, mode=mode, observed=sorted(inventory)))
+        files.append({"file": ref, "mode": mode, "observed": sorted(inventory)})
         findings.extend(grouped.values())
 
     visit(root, 0)
     findings.sort(key=lambda f: (-f["points"], f["file"], f["rule"]))
-    plan = {}
+    plan, points = {}, 0
     for f in findings:
-        plan.setdefault(f["rule"], f["fix"])
-    points = sum(next(f["points"] for f in findings if f["rule"] == rule) for rule in plan)
+        if f["rule"] not in plan:
+            plan[f["rule"]] = f["fix"]
+            points += f["points"]
     counts = {s:sum(f["severity"] == s for f in findings) for s in LEVELS}
     gaps = partial or not files
     limits = NOTES.copy()
     if len(findings) >= 500:
         limits.append("Finding cap reached. Repeat with smaller scopes.")
-    return dict(version=VERSION, scope="One authorized local file or tree. Paths masked.",
-                summary=f"Inspected {len(files)} file{'s' if len(files) != 1 else ''}. "
-                        f"Recorded {len(findings)} grouped observation{'s' if len(findings) != 1 else ''}. "
-                        + ("Coverage incomplete." if gaps else "Review exclusions and text-only modes."),
-                incomplete=gaps, inspected=files, skipped=skipped, risk_score=min(points, 100),
-                severity=counts, findings=findings, remediation=plan,
-                policies={k:dict(zip(("trigger", "benefit", "impact", "location", "approval"), v))
-                          for k,v in POLICY.items()}, limitations=limits)
+    fields = ("trigger", "benefit", "impact", "location", "approval")
+    return {
+        "version": VERSION, "scope": "One authorized local file or tree. Paths masked.",
+        "summary": (f"Inspected {len(files)} file{'s' if len(files) != 1 else ''}. "
+                    f"Recorded {len(findings)} grouped observation{'s' if len(findings) != 1 else ''}. "
+                    + ("Coverage incomplete." if gaps else "Review exclusions and text-only modes.")),
+        "incomplete": gaps, "inspected": files, "skipped": skipped, "risk_score": min(points, 100),
+        "severity": counts, "findings": findings, "remediation": plan,
+        "policies": {k: dict(zip(fields, v)) for k, v in POLICY.items()}, "limitations": limits,
+    }
 
 
 def markdown(r):
@@ -619,6 +624,6 @@ def main():
 if __name__ == "__main__":
     try:
         sys.exit(main())
-    except (Exception, KeyboardInterrupt):
+    except (Exception, KeyboardInterrupt) as exc:
         print("Audit failed. Check local scope, access and resource limits.", file=sys.stderr)
-        sys.exit(2)
+        raise SystemExit(2) from exc
