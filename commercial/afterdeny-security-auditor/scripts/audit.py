@@ -14,7 +14,7 @@ try:
 except ImportError:  # Python 3.10
     tomllib = None
 
-VERSION = "1.0.0"
+VERSION = "1.1.0"
 LEVELS = {"critical": 36, "high": 20, "medium": 10, "low": 4, "informational": 0}
 LIMIT = 512 * 1024
 BUDGET = 12 * 1024 * 1024

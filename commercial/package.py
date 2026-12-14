@@ -15,7 +15,7 @@ from zipfile import ZIP_STORED, ZipFile, ZipInfo
 HERE = Path(__file__).resolve().parent
 NAME = "afterdeny-security-auditor"
 ROOT = HERE / NAME
-VERSION = "1.0.0"
+VERSION = "1.1.0"
 ZIP = HERE.parent / "dist" / f"{NAME}-v{VERSION}.zip"
 FILES = sorted([
     "SKILL.md",

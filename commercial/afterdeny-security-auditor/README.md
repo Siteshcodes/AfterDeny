@@ -1,6 +1,6 @@
 # AfterDeny — AI Agent Security Auditor
 
-A local preflight review for agent permissions, tool definitions and untrusted instructions. Version 1.0.0 uses the Python standard library. No model account, Agensi add-on tool, API key or package installation is required by the scanner.
+A local preflight review for agent permissions, tool definitions and untrusted instructions. Version 1.1.0 uses the Python standard library. No model account, Agensi add-on tool, API key or package installation is required by the scanner.
 
 **Through Agensi** use a connected agent with authorized local Python execution. Ask it to use AfterDeny on a stable local copy. Specify what the agent should be able to do. Buyers load the skill through their connection. Only the output report should be retained. See [workflow](SKILL.md) for privacy and manual operation.
 

@@ -1,4 +1,4 @@
-# AfterDeny | Static audit v1.0.0
+# AfterDeny | Static audit v1.1.0
 
 Inspected 1 file. Recorded 7 grouped observations. Review exclusions and text-only modes.
 

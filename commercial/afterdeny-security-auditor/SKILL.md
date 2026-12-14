@@ -3,7 +3,7 @@ name: afterdeny-security-auditor
 description: Audit authorized local AI agent settings, MCP manifests, tool definitions and skill instructions for broad grants, weak approvals, credential exposure and prompt injection indicators. Use for predeployment reviews, permission changes and containment planning. Produces redacted Markdown or JSON and optional synthetic policy rehearsals.
 license: Agensi buyer terms for original material. MIT for adapted AfterDeny portions. See LICENSE and NOTICE.md.
 metadata:
-  version: "1.0.0"
+  version: "1.1.0"
 ---
 
 # AfterDeny — AI Agent Security Auditor

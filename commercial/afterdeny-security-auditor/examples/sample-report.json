@@ -1,5 +1,5 @@
 {
-  "version": "1.0.0",
+  "version": "1.1.0",
   "scope": "One authorized local file or tree. Paths masked.",
   "summary": "Inspected 1 file. Recorded 7 grouped observations. Review exclusions and text-only modes.",
   "incomplete": false,
