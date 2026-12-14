@@ -52,6 +52,38 @@ class Cases(unittest.TestCase):
 
 
 class Scanner(Cases):
+    def test_json_depth_before_decode(self):
+        with patch.object(json, "loads") as decode:
+            report = self.scan("["*41 + "]"*41)
+        decode.assert_not_called()
+        self.assertEqual(report["skipped"][0]["reason"], "structured input limit")
+
+    def test_json_width_before_decode(self):
+        with patch.object(audit, "TOKENS", 4), patch.object(json, "loads") as decode:
+            result = self.scan("[1,2,3,4]")
+        decode.assert_not_called()
+        self.assertTrue(result["incomplete"])
+
+    def test_quoted_delimiters_and_split_colon(self):
+        text = '{"info"\n:' + json.dumps('"[,]{}:' * 100) + ',\n"shell"\n: true}'
+        self.assertEqual(rules(self.scan(text))["SHELL"]["lines"], [3])
+
+    def test_toml_preflight(self):
+        if not audit.tomllib:
+            self.skipTest("tomllib unavailable")
+        with patch.object(audit.tomllib, "loads") as decode:
+            for value in ("a."*42+"flag = 1", "# " + "x"*65536):
+                report = self.scan(value, "config.toml")
+                self.assertTrue(report["incomplete"])
+        decode.assert_not_called()
+
+    def test_malformed_delimiters_do_not_stop_scan(self):
+        self.put("{:3}")
+        self.put({"network":True},"later.json")
+        report = audit.audit(self.scope)
+        self.assertTrue(report["incomplete"])
+        self.assertIn("NET",rules(report))
+
     def test_restrictive(self):
         result = audit.audit(BASE / "examples/secure-agent.json")
         self.assertEqual(set(rules(result)), {"REVIEW"})

@@ -19,6 +19,9 @@ LEVELS = {"critical": 36, "high": 20, "medium": 10, "low": 4, "informational": 0
 LIMIT = 512 * 1024
 BUDGET = 12 * 1024 * 1024
 ENTRIES = 3000
+DEPTH = 40
+TOKENS = 20000
+TOML_LIMIT = 65536
 EXCLUDE = {".git", ".hg", ".svn", "node_modules", ".venv", "venv", "__pycache__",
            "dist", "build", ".pytest_cache", ".mypy_cache"}
 FORMATS = {".json", ".md", ".yaml", ".yml", ".toml", ".mdc"}
@@ -258,16 +261,38 @@ def unique(pairs):
     return data
 
 
+def key_lines(rows):
+    """Cap JSON containers and separators before decoding. Count colons outside strings."""
+    keys = []
+    depth = count = start = 0
+    quoted = False
+    for n, row in enumerate(rows, 1):
+        for match in re.finditer(r'\\.|"|[][{}:,]', row):
+            token = match[0]
+            if token == '"':
+                quoted = not quoted
+            elif not quoted:
+                if token == ":":
+                    keys.append(start)
+                depth += (token in "[{") - (token in "]}")
+                count += 1
+                if not 0 <= depth <= DEPTH or count > TOKENS:
+                    raise OverflowError
+            if quoted:
+                start = n
+    return iter(keys)
+
+
 def inspect_text(text, ext, emit, inventory):
     rows = text.split("\n")
     for n, row in enumerate(rows, 1):
         prose(row, n, emit)
     if ext == ".json":
+        numbers = key_lines(rows)
         data = json.loads(text, object_pairs_hook=unique, parse_constant=reject)
-        # Insertion order and a token pass map JSON keys to lines, including repeated names.
-        numbers = iter(n for n, row in enumerate(rows, 1)
-                       for m in re.finditer(r'"(?:[^"\\]|\\.)*"\s*(:)?', row) if m[1])
     elif ext == ".toml" and tomllib:
+        if len(text.encode()) > TOML_LIMIT or any(r.partition("=")[0].count(".") > DEPTH for r in rows):
+            raise OverflowError
         data = tomllib.loads(text)
         numbers = None
     else:
@@ -281,8 +306,8 @@ def inspect_text(text, ext, emit, inventory):
         return "text only"
 
     def walk(node, role="", depth=0):
-        if depth > 40:
-            reject()
+        if depth > DEPTH:
+            raise OverflowError
         if isinstance(node, list):
             for child in node:
                 walk(child, role, depth+1)
@@ -306,8 +331,8 @@ def inspect_text(text, ext, emit, inventory):
         assess(node, locations, role, emit, inventory)
 
     def consume(node, depth):
-        if depth > 40:
-            reject()
+        if depth > DEPTH:
+            raise OverflowError
         if isinstance(node, list):
             for item in node:
                 consume(item, depth+1)
@@ -435,9 +460,10 @@ def audit(root):
                                      evidence=evidence, reason=why, fix=fix, response=response)
         try:
             mode = inspect_text(text, ext, emit, inventory)
-        except (ValueError, OverflowError, RecursionError):
+        except (ValueError, OverflowError, RecursionError) as exc:
             mode = "incomplete structure, text indicators retained"
-            skip(ref, "invalid structure, duplicate key or nesting limit")
+            skip(ref, "invalid structure or duplicate key" if isinstance(exc, ValueError)
+                 else "structured input limit")
         files.append(dict(file=ref, mode=mode, observed=sorted(inventory)))
         findings.extend(grouped.values())
 
