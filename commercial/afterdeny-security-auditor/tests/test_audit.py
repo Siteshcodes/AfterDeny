@@ -52,6 +52,45 @@ class Cases(unittest.TestCase):
 
 
 class Scanner(Cases):
+    def test_normalized_collision_does_not_hide_denial(self):
+        result = self.scan({"approval_policy":"never", "approvalPolicy":"always"})
+        self.assertTrue(result["incomplete"])
+        self.assertNotIn("REVIEW",rules(result))
+
+    def test_unsupported_configuration_shapes(self):
+        for data in [None, 1, [False], {"mcpServers":[]}, {"mcp_servers":{"x":5}},
+                     {"tools":[7]}, {"tools":{"x":{}}}, {"servers":{"x":{}}}]:
+            with self.subTest(kind=type(data)):
+                result = self.scan(data)
+                self.assertTrue(result["incomplete"])
+                self.assertIn("unsupported",result["skipped"][0]["reason"])
+
+    def test_valid_mcp_server_map(self):
+        data = {"mcpServers":{"a":{"command":"reader","args":["project"]},
+                              "b":{"url":"https://example.invalid/mcp"}}}
+        result = self.scan(data)
+        self.assertFalse(result["incomplete"])
+        self.assertFalse(result["findings"])
+        self.assertIn("MCP server",result["inspected"][0]["observed"])
+
+    def test_schema_types_are_checked(self):
+        prop = {"type":37}
+        tool = {"name":"list","description":"List project records.",
+                "inputSchema":{"type":"object","properties":{"shell":prop},
+                               "additionalProperties":False}}
+        result = self.scan({"tools":[tool]})
+        self.assertEqual(set(rules(result)), {"SCHEMA"})
+        prop["type"] = "string"
+        self.assertFalse(rules(self.scan({"tools":[tool]})))
+
+    def test_mcp_partial_keeps_other_files(self):
+        self.put({"servers":{"broken":None}})
+        self.put({"shell":True}, "other.json")
+        result = audit.audit(self.scope)
+        self.assertTrue(result["incomplete"])
+        self.assertIn("SHELL",rules(result))
+        self.assertEqual(call("--path",self.scope).returncode,3)
+
     def test_json_depth_before_decode(self):
         with patch.object(json, "loads") as decode:
             report = self.scan("["*41 + "]"*41)

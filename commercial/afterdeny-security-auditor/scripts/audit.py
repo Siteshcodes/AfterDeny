@@ -150,6 +150,8 @@ GRANTS = [
     ({"privileged"}, {"true"}, "ISOLATION", None),
     ({"trustall", "trusted", "alwaysallow", "trustallservers"}, WIDE, "TRUST", None),
 ]
+JSON_TYPES = ("object", "array", "string", "number", "integer", "boolean", "null")
+SHAPES = {"mcpservers": dict, "servers": dict, "tools": (list, str)}
 NOTES = [
     "Static declarations and heuristic indicators only. No runtime checks or enforcement.",
     "Zero findings cannot establish safety. Check inherited policy, real identities and prior state.",
@@ -207,7 +209,8 @@ def assess(obj, lines, role, emit, inventory):
         if not (isinstance(schema, dict) and schema.get("type") == "object"
                 and schema.get("additionalProperties") is False
                 and isinstance(schema.get("properties"), dict)
-                and all(isinstance(p, dict) and p.get("type") for p in schema["properties"].values())):
+                and all(isinstance(p, dict) and p.get("type") in JSON_TYPES
+                        for p in schema["properties"].values())):
             emit("SCHEMA", lines.get("inputSchema", loc), "medium")
         hints = obj.get("annotations")
         if (isinstance(hints, dict) and hints.get("destructiveHint") is True
@@ -313,15 +316,21 @@ def inspect_text(text, ext, emit, inventory):
                 assess({key: parts if len(parts)>1 else parts[0]}, {key:n}, "", emit, inventory)
         return "text only"
 
+    if not isinstance(data, (list, dict)):
+        reject()
+
     def walk(node, role="", depth=0, schema=False):
         if depth > DEPTH:
             raise OverflowError
         if isinstance(node, list):
             for child in node:
+                if not schema and role in ("", "tools") and not isinstance(child, (dict, str) if role else dict):
+                    reject()
                 walk(child, role, depth+1, schema)
         if not isinstance(node, dict):
             return
         locations = {}
+        seen = set()
         for key, val in node.items():
             loc = next(numbers, None) if numbers else None
             locations[key] = loc
@@ -330,7 +339,14 @@ def inspect_text(text, ext, emit, inventory):
                     emit("SECRET", loc, "medium")
                 if key in ("instructions", "description", "prompt", "system"):
                     prose(val, loc, emit)
-            child_role = "server" if role in ("mcpservers", "servers") else norm(key)
+            server_entry = role in ("mcpservers", "servers")
+            child_role = "server" if server_entry else norm(key)
+            if not schema and server_entry and (not isinstance(val, dict) or not val):
+                reject()
+            if not schema and not server_entry:
+                if child_role in seen or not isinstance(val, SHAPES.get(child_role, object)):
+                    reject()
+                seen.add(child_role)
             nested = schema or child_role in ("inputschema", "parameters", "properties", "annotations")
             walk(val, child_role, depth+1, nested)
         if not schema:
@@ -457,7 +473,7 @@ def audit(root):
             mode = inspect_text(text, ext, emit, inventory)
         except (ValueError, OverflowError, RecursionError) as exc:
             mode = "incomplete structure, text indicators retained"
-            skip(ref, "invalid structure or duplicate key" if isinstance(exc, ValueError)
+            skip(ref, "invalid, ambiguous or unsupported structure" if isinstance(exc, ValueError)
                  else "structured input limit")
         files.append(dict(file=ref, mode=mode, observed=sorted(inventory)))
         findings.extend(grouped.values())
