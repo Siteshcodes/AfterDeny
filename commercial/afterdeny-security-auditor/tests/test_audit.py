@@ -227,6 +227,45 @@ class Redaction(Cases):
 
 
 class Files(Cases):
+    def test_exact_read_budget(self):
+        p = self.put({}, "first.json")
+        self.put({}, "second.json")
+        original = os.fdopen
+        reads = []
+        def watch(fd, *args, **kwargs):
+            handle = original(fd, *args, **kwargs)
+            read = handle.read
+            def observed(n):
+                reads.append(n)
+                return read(n)
+            handle.read = observed
+            return handle
+        with patch.object(audit, "BUDGET", 2), patch.object(os, "fdopen", watch):
+            result = audit.audit(self.scope)
+        self.assertEqual(reads,[p.stat().st_size])
+        self.assertEqual(len(result["inspected"]),1)
+        self.assertTrue(result["incomplete"])
+
+    def test_growth_during_read(self):
+        p = self.put({})
+        original = os.fstat
+        def changed(fd):
+            first = original(fd)
+            with p.open("ab") as f:
+                f.write(b" ")
+            return first
+        with patch.object(os,"fstat",changed):
+            result = audit.audit(self.scope)
+        self.assertFalse(result["inspected"])
+        self.assertEqual(result["skipped"][0]["reason"],"changed during read")
+
+    def test_oversize_rejected_before_open(self):
+        self.put({"shell":True})
+        with patch.object(audit,"LIMIT",1), patch.object(os,"open") as opened:
+            result = audit.audit(self.scope)
+        opened.assert_not_called()
+        self.assertTrue(result["incomplete"])
+
     def test_escaped_descendant_never_opened(self):
         p = self.put({"shell":True})
         other = self.root / "scope-other" / p.name

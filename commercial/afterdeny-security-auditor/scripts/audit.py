@@ -396,12 +396,16 @@ def audit(root):
                 return skip(ref, "file or total byte limit")
             fd = os.open(path, os.O_RDONLY | getattr(os, "O_NOFOLLOW", 0)
                          | getattr(os, "O_BINARY", 0) | getattr(os, "O_NONBLOCK", 0))
-            with os.fdopen(fd, "rb") as source:
+            with os.fdopen(fd, "rb", buffering=0) as source:
                 opened = os.fstat(fd)
-                if not os.path.samestat(info, opened) or opened.st_nlink != 1:
+                if (not os.path.samestat(info, opened) or opened.st_nlink != 1
+                        or opened.st_size != info.st_size):
                     return skip(ref, "changed file")
-                raw = source.read(min(budget, LIMIT)+1)
-            budget -= len(raw)
+                budget -= opened.st_size
+                raw = source.read(opened.st_size)
+                after = os.fstat(fd)
+                if after.st_size != opened.st_size or after.st_mtime_ns != opened.st_mtime_ns:
+                    return skip(ref, "changed during read")
             if not raw.strip() or b"\0" in raw or len(raw) != info.st_size:
                 return skip(ref, "empty, binary or changed")
             text = raw.decode("utf-8-sig").replace("\r\n", "\n").replace("\r", "\n")
