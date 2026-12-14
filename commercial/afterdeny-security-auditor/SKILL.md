@@ -33,6 +33,8 @@ Use standard output first. Only after explicit permission add `--output` with a 
 
 ## Make the report useful
 
+Keep the scanner's distinction between an observed declaration and its implications. A confirmed structural violation means a documented input rule failed. Ordinary filesystem, network or shell access may be intended. Treat unsupported shapes and text-only coverage as unknown beyond the checks performed. Never restore raw snippets to explain a masked finding.
+
 1. Compare observed grants to the intended job. For each important finding cite rule, masked file, line if known and safe observation. Separate a verified declaration from a heuristic interpretation. Confirm effective permissions independently before drawing conclusions. Use [MCP review](references/mcp-security.md) for tool boundaries.
 2. Prioritize by likely impact and exposure. Explain a concrete fix, owner, verification step and uncertainty. Use [containment guidance](references/containment-policies.md) for ALLOW, BLOCK, FREEZE and TERMINATE. If asked to rehearse a scenario, run [simulation](scripts/simulate.py) with fixed event names only. Label it hypothetical. Findings are never runtime events.
 3. State scope, skipped work, residual risks and whether any runtime evidence was supplied. Request explicit permission before modifying files or policy. Never perform destructive remediation, rotate keys, revoke grants or terminate sessions automatically. Suggest a scoped rerun after approved changes.
