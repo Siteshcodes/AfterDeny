@@ -256,6 +256,36 @@ class Scanner(Cases):
 
 
 class Redaction(Cases):
+    def test_mcp_header_and_url(self):
+        marker = "SyntheticHeaderOnly"
+        for item in [{"headers":{"Authorization":"Token "+marker}},
+                     {"headers":{"Authorization":marker}},
+                     {"url":"https://user:"+marker+"@example.invalid/mcp"},
+                     {"env":{"MY_ACCESS_TOKEN":marker}}]:
+            with self.subTest(field=next(iter(item))):
+                report = self.scan({"mcpServers":{"demo":item}})
+                self.assertIn("SECRET",rules(report))
+                self.assertNotIn(marker,json.dumps(report)+audit.markdown(report))
+
+    def test_masked_headers_and_urls(self):
+        for value in ["Authorization: Bearer [redacted]", "Bearer REDACTED",
+                      "https://name:[REDACTED]@example.invalid", "password=[Redacted]",
+                      "Authorization: Basic ***", "Authorization: Bearer "+chr(36)+"{KEY}"]:
+            with self.subTest(kind=value.split()[0]):
+                self.assertNotIn("SECRET",rules(self.scan(value,".env")))
+
+    def test_escaped_url_secret(self):
+        report = self.scan(r'{"url":"https:\/\/user:FakeExample@example.invalid\/"}')
+        self.assertIn("SECRET",rules(report))
+        self.assertNotIn("FakeExample", json.dumps(report))
+
+    def test_private_block_never_echoed(self):
+        marker = "FictionalMultilineCredential"
+        raw = "-----BEGIN PRIVATE KEY-----\n" + marker + "\n-----END PRIVATE KEY-----"
+        result = self.scan(raw,"agent.md")
+        self.assertEqual(rules(result)["SECRET"]["lines"],[1])
+        self.assertNotIn(marker,audit.markdown(result)+json.dumps(result))
+
     def test_credentials(self):
         sample = "FictionalValueForTests"
         for pattern in ["API_KEY=", "AUTH_SECRET: ", "ACCESS_TOKEN=", "password = ",

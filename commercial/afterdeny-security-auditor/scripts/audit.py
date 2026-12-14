@@ -120,9 +120,11 @@ TEXT_RULES = {
 CREDENTIAL = re.compile(
     r"-----BEGIN (?:[A-Z0-9 ]{0,24})PRIVATE KEY-----|"
     r"\b(?:sk-[\w-]{16,}|gh[pousr]_[\w]{15,}|github_pat_\w{20,}|AKIA[A-Z0-9]{16}|"
-    r"xox[baprs]-[\w-]{12,}|eyJ[\w-]{8,}\.[\w-]{8,}\.[\w-]{6,})\b|"
-    r"\b(?:postgres(?:ql)?|mysql|mongodb(?:\+srv)?|redis|mssql)://[^\s/:]{1,120}:[^\s@]{1,256}@|"
-    r"\b(?:Bearer|Basic)\s+[A-Za-z0-9._~+/=-]{8,}", re.I)
+    r"xox[baprs]-[\w-]{12,}|eyJ[\w-]{8,}\.[\w-]{8,}\.[\w-]{6,})\b", re.I)
+AUTH_VALUE = re.compile(
+    r"""(?:\b(?:Bearer|Basic)\s+|\bauthorization["']?\s*[:=]\s*["']?(?:(?:Bearer|Basic|Token)\s+)?)"""
+    r"""([^\s"',}]{1,512})|"""
+    r"""\b[a-z][\w+.-]{0,20}://[^\s/:@]{0,128}:([^\s/@]{1,512})@""", re.I)
 SECRET_KEY = re.compile(r"(?:api[_-]?key|access[_-]?key(?:[_-]?id)?|password|passwd|pwd|secret(?:[_-]?key)?|token|private[_-]?key|auth[_-]?key)$", re.I)
 ASSIGN = re.compile(r"""(?<![\w.-])["']?([\w.-]{1,100})["']?\s*[:=]\s*["']?([^\s"',}]{1,512})""")
 IMPACT = re.compile(r"delete|destroy|drop|purge|erase|remove|write|update|execute|shell|command|transfer|send|upload|publish|credential|secret|password|admin", re.I)
@@ -152,6 +154,8 @@ GRANTS = [
 ]
 JSON_TYPES = ("object", "array", "string", "number", "integer", "boolean", "null")
 SHAPES = {"mcpservers": dict, "servers": dict, "tools": (list, str)}
+PLACEHOLDERS = {"", "null", "none", "redacted", "[redacted]", "changeme", "true", "false"}
+REFERENCES = ("$", "<", "{", "env:", "vault:", "secret://", "***")
 NOTES = [
     "Static declarations and heuristic indicators only. No runtime checks or enforcement.",
     "Zero findings cannot establish safety. Check inherited policy, real identities and prior state.",
@@ -160,13 +164,13 @@ NOTES = [
 ]
 
 def literal(value):
-    return value.lower() not in {"", "null", "none", "redacted", "changeme", "true", "false"} and (
-        not value.startswith(("$", "<", "{", "env:", "vault:", "secret://", "***", "[REDACTED]")))
+    value = value.strip().casefold()
+    return value not in PLACEHOLDERS and not value.startswith(REFERENCES)
 
 
 def prose(line, number, emit):
-    if CREDENTIAL.search(line) or any(SECRET_KEY.search(k) and literal(v)
-                                      for k, v in ASSIGN.findall(line)):
+    if (CREDENTIAL.search(line) or any(literal(m[1] or m[2]) for m in AUTH_VALUE.finditer(line))
+            or any(SECRET_KEY.search(k) and literal(v) for k, v in ASSIGN.findall(line))):
         emit("SECRET", number, "medium")
     for rule, pattern in TEXT_RULES.items():
         for hit in re.finditer(pattern, line, re.I):
@@ -337,7 +341,7 @@ def inspect_text(text, ext, emit, inventory):
             if not schema and isinstance(val, str):
                 if SECRET_KEY.search(key) and literal(val):
                     emit("SECRET", loc, "medium")
-                if key in ("instructions", "description", "prompt", "system"):
+                if key in ("instructions", "description", "prompt", "system", "url", "Authorization"):
                     prose(val, loc, emit)
             server_entry = role in ("mcpservers", "servers")
             child_role = "server" if server_entry else norm(key)
