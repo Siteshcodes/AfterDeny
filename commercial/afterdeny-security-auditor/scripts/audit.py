@@ -323,13 +323,13 @@ def key_lines(rows):
     quoted = False
     for n, row in enumerate(rows, 1):
         for match in re.finditer(r'\\.|"|[][{}:,]', row):
-            token = match[0]
-            if token == '"':
+            symbol = match[0]
+            if symbol == '"':
                 quoted = not quoted
             elif not quoted:
-                if token == ":":
+                if symbol == ":":
                     keys.append(start)
-                depth += (token in "[{") - (token in "]}")
+                depth += (symbol in "[{") - (symbol in "]}")
                 count += 1
                 if not 0 <= depth <= DEPTH or count > TOKENS:
                     raise OverflowError
