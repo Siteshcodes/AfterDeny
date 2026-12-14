@@ -144,6 +144,15 @@ def verify(blob, files):
                         if "skipped" in line or line.startswith(("Ran ", "OK"))))
 
 
+def check_existing(path, expected):
+    info = safe_file(path)
+    require(stat.S_ISREG(info.st_mode) and info.st_nlink == 1 and info.st_size == len(expected),
+            "Expected a standalone ZIP matching the build size")
+    with path.open("rb") as stream:
+        require(stream.read(len(expected) + 1) == expected,
+                "Existing ZIP differs. Preserve it and use a new version.")
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--check", action="store_true", help="Verify existing ZIP without writing it")
@@ -156,13 +165,12 @@ def main():
         ZIP.parent.mkdir()
     safe_file(ZIP.parent)
     if ZIP.exists() or args.check:
-        safe_file(ZIP)
-        require(ZIP.read_bytes() == blob, "Existing ZIP differs. Preserve it and use a new version.")
+        check_existing(ZIP, blob)
     verify(blob, files)
     if not args.check and not ZIP.exists():
         with ZIP.open("xb") as out:
             out.write(blob)
-    require(ZIP.read_bytes() == blob, "Final ZIP mismatch")
+    check_existing(ZIP, blob)
     print(ZIP.name, len(FILES), "files,", len(blob), "bytes")
     print("SHA-256", hashlib.sha256(blob).hexdigest())
 
