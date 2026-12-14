@@ -27,7 +27,7 @@ A read-only assistant may be configured to launch a shell, reach private files o
 
 Give your connected agent an authorized local file or folder and describe the job it should perform. AfterDeny reads selected settings, instructions and exported MCP definitions. It checks for broad grants, disabled isolation, unclear approvals, sensitive values and text that may direct an agent beyond the task. It never starts the servers under review.
 
-Get a readable Markdown review or structured JSON. Each finding includes a rule, a masked file identifier, line numbers where available, a safe description, severity, confidence and a specific fix. The report lists skipped files and explains when to allow, block, freeze or terminate. A separate rehearsal shows how resuming unchanged can preserve both a useful report and a suspect edit.
+Get a readable Markdown review or structured JSON. Each finding separates the observation from its interpretation and includes a classification, rule, a masked file identifier, line numbers where available, a safe description, severity, confidence and a specific fix. The report lists skipped files and explains when to allow, block, freeze or terminate. A separate rehearsal shows how resuming unchanged can preserve both a useful report and a suspect edit.
 
 ### Setup and permissions
 
@@ -47,7 +47,7 @@ Static checks flag evidence for review. They cannot establish effective runtime 
 
 ## Technical details
 
-Two independent Python scripts use only the standard library. The scanner reads UTF-8 files up to 512 KiB, with a 12 MiB total budget. It never calls a model, fetches remote data or runs inspected files. Its score groups duplicate rule matches and separates severity from confidence. File identifiers can be matched locally. The rehearsal accepts fixed synthetic event names only.
+Two independent Python scripts use only the standard library. The scanner reads UTF-8 files up to 512 KiB, with a 12 MiB total budget. Structured TOML checks have a separate 64 KiB limit. Unsupported structures and resource limits can produce partial results. It never calls a model, fetches remote data or runs inspected files. Its score groups duplicate rule matches and separates severity from confidence. File identifiers can be matched locally. The rehearsal accepts fixed synthetic event names only.
 
 ## Example request
 

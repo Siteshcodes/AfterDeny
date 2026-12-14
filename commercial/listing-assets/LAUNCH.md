@@ -1,16 +1,16 @@
 # Launch drafts
 
-Hold until the listing is live. These drafts exclude unverified runtime and approval claims.
+Drafts for the existing listing. Hold until the update is live.
 
 ## GitHub announcement
 
-### AfterDeny — AI Agent Security Auditor v1.0.0
+### AfterDeny — AI Agent Security Auditor v1.1.0
 
 I built a standalone audit skill around a question from AfterDeny research. After a policy denial, which earlier changes will the next task still trust?
 
-The new skill reviews local permissions, MCP definitions and instructions. It returns redacted Markdown or JSON with rule IDs, line references where available, confidence and prioritized fixes. A synthetic rehearsal lets you compare blocking one action, resuming a frozen session and starting with fresh state.
+The updated skill distinguishes structural violations from potential risks. It reviews local permissions, MCP definitions and instructions. It returns redacted Markdown or JSON with rule IDs, line references where available, confidence and prioritized fixes. A synthetic rehearsal lets you compare blocking one action, resuming a frozen session and starting with fresh state.
 
-The scanner uses standard-library Python and does not call live tools. The research gateway remains a separate project. Find the skill on Agensi for $4.99 from your balance.
+The scanner uses standard-library Python and does not call live tools. The research gateway remains a separate project. Find the skill on Agensi for $5.
 
 ## LinkedIn
 
@@ -20,11 +20,11 @@ I built AfterDeny — AI Agent Security Auditor to help developers review that g
 
 The part I find most useful comes after a denial. A short simulation shows why resuming the same workspace can keep a suspect edit alongside useful work. The skill recommends controls. Your runtime must enforce them.
 
-Available on Agensi for $4.99 using your balance.
+Available on Agensi for $5.
 
 ## X
 
-Can your read-only agent change records? AfterDeny checks local agent settings and MCP tools, ranks fixes and shows what a session freeze can leave behind. Redacted Markdown or JSON. Static review, no runtime blocking. $4.99 on Agensi using your balance.
+Can your read-only agent change records? AfterDeny checks local agent settings and MCP tools, ranks fixes and shows what a session freeze can leave behind. Redacted Markdown or JSON. Static review, no runtime blocking. $5 on Agensi.
 
 ## Short pitch
 
