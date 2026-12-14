@@ -17,7 +17,9 @@ Secret indicators include sensitive assignment names, selected provider prefixes
 
 ## Interpreting coverage
 
-The supported structured root is an object or an array of objects. The scanner checks selected keys, not arbitrary application schemas. A server collection must map names to nonempty objects. A tools list can contain names or definitions. Unsupported containers, duplicate JSON keys and collisions after key normalization can stop structural interpretation for that file. Text indicators or earlier observations may still be present. Unrecognized fields in a valid object may receive no checks. A successful parse does not establish that a particular vendor format is understood.
+The supported structured root is an object or an array of objects. A server collection must map names to nonempty objects. A tools list can contain names or definitions. Unsupported containers, duplicate JSON keys and collisions after key normalization can stop structural interpretation for that file. Text indicators or earlier observations may still be present.
+
+**A complete scan does not validate the MCP schema.** For example, a server with a numeric `command` or a Boolean `url` can produce zero findings with `incomplete` set to false. The scanner checks selected declarations and container shapes. Unrecognized fields may receive no checks. Verify required fields, types and effective grants against the target application's schema before deployment.
 
 JSON permits at most 40 container levels and 20,000 braces, brackets, commas and colons outside strings combined. On Python 3.11+ the TOML parser is limited to 65,536 normalized UTF-8 bytes. A conservative check also rejects more than 40 dots before the first equals sign on any line, even in some valid comments or strings. Walk depth is bounded after decoding. These limits reduce risk without guaranteeing a CPU or memory ceiling. On Python 3.10 TOML receives text checks only.
 
