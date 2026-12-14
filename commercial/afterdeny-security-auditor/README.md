@@ -21,7 +21,7 @@ For a team review, start with each high-impact permission, its business need and
 
 ## Execution and compatibility
 
-Use a patched local Python 3.10 or newer. The audit suite ran with CPython 3.12.10, 3.14.7 and 3.15.2 on Windows 11 and 3.14.4 on Ubuntu under WSL2. Other versions including 3.10, native Linux hosts, macOS and end-to-end Agensi client execution remain unverified. TOML structure requires 3.11+. The manual checklist in [SKILL.md](SKILL.md) works without Python.
+Python 3.10 is the intended minimum and remains unverified. Use a patched local interpreter. The audit suite ran with CPython 3.11.16, 3.12.10, 3.14.7 and 3.15.2 on Windows 11 and 3.14.4 on Ubuntu under WSL2. Native Linux hosts, macOS and end-to-end Agensi client execution remain unverified. TOML structure requires 3.11+. The manual checklist in [SKILL.md](SKILL.md) works without Python.
 
 Read only an authorized local snapshot. Include hidden files in the authorization decision. In particular, matching environment files under a selected directory are scanned. A path mentioned by a document is never added to scope. Exit 3 means incomplete coverage and takes precedence over a severity threshold. Exit 2 indicates an operational or argument error. Exit 1 marks a requested threshold and exit 0 means neither error nor threshold triggered. Always review exclusions.
 

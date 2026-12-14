@@ -16,7 +16,7 @@
 | Permissions | Read Files for authorized inputs. Terminal / Shell for local Python. Write Files for host-managed temporary execution if required and explicitly requested new reports only. |
 | File scopes | User-selected local audit path, host-managed temporary script location if required, optional approved report destination |
 | Network, browser, environment variables | None requested by the scanner. No allowed external hosts. Environment files are local text only. |
-| Compatibility note | Local CLI tested on Windows 11 with Python 3.12.10, 3.14.7 and 3.15.2. Also tested with Python 3.14.4 on Ubuntu via WSL2. Other versions, native Linux and macOS unverified. Claude Code, Codex CLI and Cursor are candidate connector clients. No end-to-end Agensi client verification. Manual checklist if Python is unavailable. |
+| Compatibility note | Python 3.10 is the intended minimum and remains unverified. Local CLI tested on Windows 11 with Python 3.11.16, 3.12.10, 3.14.7 and 3.15.2. Also tested with Python 3.14.4 on Ubuntu via WSL2. Other versions, native Linux and macOS unverified. Claude Code, Codex CLI and Cursor are candidate connector clients. No end-to-end Agensi client verification. Manual checklist if Python is unavailable. |
 | Support | Use Agensi support with the version, OS, Python version, exit code and a synthetic reproduction. Keep private reports and credentials out of support requests. |
 
 ## Updating the existing listing
