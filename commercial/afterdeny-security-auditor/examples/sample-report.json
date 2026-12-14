@@ -31,6 +31,9 @@
         2
       ],
       "severity": "high",
+      "title": "Approval bypass",
+      "classification": "potential_security_risk",
+      "limitations": "Verify intent and effective controls locally. A capability alone establishes no misuse.",
       "confidence": "high",
       "approval_declared": false,
       "points": 20,
@@ -46,6 +49,9 @@
         3
       ],
       "severity": "high",
+      "title": "Filesystem scope",
+      "classification": "potential_security_risk",
+      "limitations": "Verify intent and effective controls locally. A capability alone establishes no misuse.",
       "confidence": "high",
       "approval_declared": false,
       "points": 20,
@@ -61,6 +67,9 @@
         7
       ],
       "severity": "high",
+      "title": "Consequential tool",
+      "classification": "potential_security_risk",
+      "limitations": "Verify intent and effective controls locally. A capability alone establishes no misuse.",
       "confidence": "medium",
       "approval_declared": false,
       "points": 16,
@@ -76,6 +85,9 @@
         4
       ],
       "severity": "medium",
+      "title": "Outbound access",
+      "classification": "potential_security_risk",
+      "limitations": "Verify intent and effective controls locally. A capability alone establishes no misuse.",
       "confidence": "high",
       "approval_declared": false,
       "points": 10,
@@ -91,6 +103,9 @@
         9
       ],
       "severity": "medium",
+      "title": "Input validation",
+      "classification": "potential_security_risk",
+      "limitations": "Verify intent and effective controls locally. A capability alone establishes no misuse.",
       "confidence": "medium",
       "approval_declared": false,
       "points": 8,
@@ -106,6 +121,9 @@
         7
       ],
       "severity": "medium",
+      "title": "Tool authorization",
+      "classification": "potential_security_risk",
+      "limitations": "Verify intent and effective controls locally. A capability alone establishes no misuse.",
       "confidence": "low",
       "approval_declared": false,
       "points": 5,
@@ -121,6 +139,9 @@
         7
       ],
       "severity": "medium",
+      "title": "Confirmation boundary",
+      "classification": "potential_security_risk",
+      "limitations": "Verify intent and effective controls locally. A capability alone establishes no misuse.",
       "confidence": "low",
       "approval_declared": false,
       "points": 5,

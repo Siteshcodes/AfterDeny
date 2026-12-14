@@ -52,6 +52,42 @@ class Cases(unittest.TestCase):
 
 
 class Scanner(Cases):
+    def test_duplicate_is_structural_not_intent(self):
+        report = self.scan('{"allow":true,"allow":false}')
+        item = rules(report)["JSON_DUPLICATE"]
+        self.assertEqual(item["classification"], "confirmed_structural_violation")
+        self.assertEqual(item["confidence"],"high")
+        self.assertEqual(report["risk_score"],10)
+        self.assertTrue(report["incomplete"])
+        self.assertIn("Confirmed structural violation",audit.markdown(report))
+
+    def test_capabilities_are_conditional(self):
+        report = self.scan({"network":True, "shell":True, "allowedPaths":["/"],
+                            "requireApproval":True})
+        hits = rules(report)
+        for key in ("SHELL","NET","FS"):
+            self.assertEqual(hits[key]["classification"],"potential_security_risk")
+            self.assertIn(hits[key]["title"],audit.markdown(report))
+            self.assertIn(hits[key]["limitations"],audit.markdown(report))
+        self.assertEqual(hits["REVIEW"]["classification"],"informational")
+
+    def test_unknown_is_not_a_structural_violation(self):
+        report = self.scan({"tools":[9]})
+        self.assertEqual(report["skipped"][0]["classification"],"unknown_or_unsupported")
+        self.assertNotIn("JSON_DUPLICATE",rules(report))
+        self.assertIn("Coverage incomplete",audit.markdown(report))
+
+    def test_all_rules_have_metadata(self):
+        self.assertEqual(audit.RULES.keys(),audit.TITLES.keys())
+        self.assertTrue(all(rule[1] in audit.POLICY for rule in audit.RULES.values()))
+        self.assertTrue(set(audit.TYPES.values()) <= audit.CAVEATS.keys())
+
+    def test_rule_count_and_evidence_limits(self):
+        report = self.scan([{"shell":True} for _ in range(20)])
+        self.assertEqual(report["risk_score"],25)
+        self.assertLessEqual(len(rules(report)["SHELL"]["lines"]),8)
+        self.assertIn("Zero findings cannot establish safety",audit.markdown(self.scan({})))
+
     def test_normalized_collision_does_not_hide_denial(self):
         result = self.scan({"approval_policy":"never", "approvalPolicy":"always"})
         self.assertTrue(result["incomplete"])

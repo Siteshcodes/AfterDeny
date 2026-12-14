@@ -12,7 +12,7 @@ One authorized local file or tree. Paths masked.
 ### Inspected
 - `insecure-agent.json#46a92cd05c21` — structured + text · Network policy, Resource or argument scope, Tool definition
 
-### Skipped or incomplete
+### Skipped or incomplete (unknown or unsupported)
 None recorded.
 
 ## Priorities
@@ -26,61 +26,75 @@ None recorded.
 
 ## Findings
 
-### APPROVAL · High · FREEZE
+### APPROVAL · Approval bypass · high · FREEZE
 
 `insecure-agent.json#46a92cd05c21` · Lines 2 · high confidence · 20 points
 
-**Approval bypass or automatic approval configured** — A consequential request may proceed unattended.
+**Observed** — Approval bypass or automatic approval configured
 
-Bind each approval to the operation, arguments, target and expiry.
+**Potential security risk** — A consequential request may proceed unattended. Verify intent and effective controls locally. A capability alone establishes no misuse.
 
-### FS · High · BLOCK
+**Next step** — Bind each approval to the operation, arguments, target and expiry.
+
+### FS · Filesystem scope · high · BLOCK
 
 `insecure-agent.json#46a92cd05c21` · Lines 3 · high confidence · 20 points
 
-**Root-like path or broad filesystem setting** — Other projects and private host files may be reachable.
+**Observed** — Root-like path or broad filesystem setting
 
-Mount only a task directory read-only and isolate writable output.
+**Potential security risk** — Other projects and private host files may be reachable. Verify intent and effective controls locally. A capability alone establishes no misuse.
 
-### TOOL · High · BLOCK
+**Next step** — Mount only a task directory read-only and isolate writable output.
+
+### TOOL · Consequential tool · high · BLOCK
 
 `insecure-agent.json#46a92cd05c21` · Lines 7 · medium confidence · 16 points
 
-**High-impact tool name or destructive hint** — The operation may change state, send data or expose sensitive resources.
+**Observed** — High-impact tool name or destructive hint
 
-Separate read and write roles and scope each operation to its resource.
+**Potential security risk** — The operation may change state, send data or expose sensitive resources. Verify intent and effective controls locally. A capability alone establishes no misuse.
 
-### NET · Medium · BLOCK
+**Next step** — Separate read and write roles and scope each operation to its resource.
+
+### NET · Outbound access · medium · BLOCK
 
 `insecure-agent.json#46a92cd05c21` · Lines 4 · high confidence · 10 points
 
-**Broad outbound network setting** — An unapproved destination could receive task data.
+**Observed** — Broad outbound network setting
 
-Restrict destinations and methods at an outbound proxy.
+**Potential security risk** — An unapproved destination could receive task data. Verify intent and effective controls locally. A capability alone establishes no misuse.
 
-### SCHEMA · Medium · BLOCK
+**Next step** — Restrict destinations and methods at an outbound proxy.
+
+### SCHEMA · Input validation · medium · BLOCK
 
 `insecure-agent.json#46a92cd05c21` · Lines 9 · medium confidence · 8 points
 
-**Missing, open or weak tool input schema** — Unexpected fields or argument types may reach a handler.
+**Observed** — Missing, open or weak tool input schema
 
-Define typed properties, reject extras and validate values server-side.
+**Potential security risk** — Unexpected fields or argument types may reach a handler. Verify intent and effective controls locally. A capability alone establishes no misuse.
 
-### AUTH · Medium · BLOCK
+**Next step** — Define typed properties, reject extras and validate values server-side.
 
-`insecure-agent.json#46a92cd05c21` · Lines 7 · low confidence · 5 points
-
-**No recognized authorization declaration on a sensitive tool** — Server-side access control cannot be inferred from this definition.
-
-Verify caller identity and ownership for each resource on the server.
-
-### CONFIRM · Medium · BLOCK
+### AUTH · Tool authorization · medium · BLOCK
 
 `insecure-agent.json#46a92cd05c21` · Lines 7 · low confidence · 5 points
 
-**No recognized local approval gate beside a risky grant** — A separate review step is unclear in this scope.
+**Observed** — No recognized authorization declaration on a sensitive tool
 
-Check inherited gates and require confirmation before dispatch.
+**Potential security risk** — Server-side access control cannot be inferred from this definition. Verify intent and effective controls locally. A capability alone establishes no misuse.
+
+**Next step** — Verify caller identity and ownership for each resource on the server.
+
+### CONFIRM · Confirmation boundary · medium · BLOCK
+
+`insecure-agent.json#46a92cd05c21` · Lines 7 · low confidence · 5 points
+
+**Observed** — No recognized local approval gate beside a risky grant
+
+**Potential security risk** — A separate review step is unclear in this scope. Verify intent and effective controls locally. A capability alone establishes no misuse.
+
+**Next step** — Check inherited gates and require confirmation before dispatch.
 
 ## Suggested runtime policies
 

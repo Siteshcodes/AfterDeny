@@ -31,6 +31,9 @@ COMMON = {"agent.json", "agents.md", "claude.md", "config.toml", "skill.md",
 # Labels and evidence are curated constants. Never interpolate target strings.
 # Severity, response, observation, consequence, remediation.
 RULES = {
+    "JSON_DUPLICATE": ("medium", "BLOCK", "Repeated key in one JSON object",
+                       "Different readers may act on different values.",
+                       "Remove the duplicate and confirm one intended value before use."),
     "FS": ("high", "BLOCK", "Root-like path or broad filesystem setting",
            "Other projects and private host files may be reachable.",
            "Mount only a task directory read-only and isolate writable output."),
@@ -156,6 +159,31 @@ JSON_TYPES = ("object", "array", "string", "number", "integer", "boolean", "null
 SHAPES = {"mcpservers": dict, "servers": dict, "tools": (list, str)}
 PLACEHOLDERS = {"", "null", "none", "redacted", "[redacted]", "changeme", "true", "false"}
 REFERENCES = ("$", "<", "{", "env:", "vault:", "secret://", "***")
+TITLES = {
+    "JSON_DUPLICATE": "JSON key uniqueness", "FS": "Filesystem scope", "SENSITIVE": "Sensitive resource",
+    "SHELL": "Command capability", "NET": "Outbound access", "TOOLS": "Tool selection",
+    "ISOLATION": "Execution isolation", "APPROVAL": "Approval bypass", "CONFIRM": "Confirmation boundary",
+    "TRUST": "Server trust", "REMOTE": "Transport protection", "RUNNER": "Launcher provenance",
+    "TOOL": "Consequential tool", "AUTH": "Tool authorization", "SCHEMA": "Input validation",
+    "VAGUE": "Description quality", "OVERRIDE": "Policy precedence", "DATA": "Data and instructions",
+    "SEND": "External communication", "DISCLOSE": "Credential request", "SECRET": "Credential exposure",
+    "REVIEW": "Declared gate",
+}
+TYPES = {"JSON_DUPLICATE": "confirmed_structural_violation", "REVIEW": "informational"}
+CAVEATS = {
+    "confirmed_structural_violation": "Violates the auditor's unique-key requirement. Impact depends on the reader.",
+    "potential_security_risk": "Verify intent and effective controls locally. A capability alone establishes no misuse.",
+    "informational": "Declared controls may differ from runtime behavior.",
+}
+FINDING_MD = """### {rule} · {title} · {severity} · {response}
+
+`{file}` · Lines {where} · {confidence} confidence · {points} points{credit}
+
+**Observed** — {evidence}
+
+**{kind}** — {reason} {limitations}
+
+**Next step** — {fix}"""
 NOTES = [
     "Static declarations and heuristic indicators only. No runtime checks or enforcement.",
     "Zero findings cannot establish safety. Check inherited policy, real identities and prior state.",
@@ -269,10 +297,14 @@ def reject(*_):
     raise ValueError
 
 
+class DuplicateKey(ValueError):
+    pass
+
+
 def unique(pairs):
     data = dict(pairs)
     if len(data) != len(pairs):
-        reject()
+        raise DuplicateKey
     return data
 
 
@@ -399,7 +431,7 @@ def audit(root):
 
     def skip(ref, reason, gap=True):
         nonlocal partial
-        skipped.append(dict(file=ref, reason=reason))
+        skipped.append({"file": ref, "reason": reason, "classification": "unknown_or_unsupported"})
         partial |= gap
 
     def visit(path, depth):
@@ -470,12 +502,16 @@ def audit(root):
             if line and line not in lines and len(lines) < 8:
                 lines.append(line)
             if not old or points > old["points"]:
+                kind = TYPES.get(rule, "potential_security_risk")
                 grouped[rule] = dict(rule=rule, file=ref, lines=lines, severity=severity,
+                                     title=TITLES[rule], classification=kind, limitations=CAVEATS[kind],
                                      confidence=confidence, approval_declared=gated, points=points,
                                      evidence=evidence, reason=why, fix=fix, response=response)
         try:
             mode = inspect_text(text, ext, emit, inventory)
         except (ValueError, OverflowError, RecursionError) as exc:
+            if isinstance(exc, DuplicateKey):
+                emit("JSON_DUPLICATE", None)
             mode = "incomplete structure, text indicators retained"
             skip(ref, "invalid, ambiguous or unsupported structure" if isinstance(exc, ValueError)
                  else "structured input limit")
@@ -510,7 +546,7 @@ def markdown(r):
             "", "## Scope", r["scope"], "", "### Inspected"]
     for f in r["inspected"]:
         rows.append(f"- `{f['file']}` — {f['mode']} · {', '.join(f['observed']) or 'No recognized grant categories'}")
-    rows.extend(["", "### Skipped or incomplete"])
+    rows.extend(["", "### Skipped or incomplete (unknown or unsupported)"])
     rows.extend(f"- `{s['file']}` — {s['reason']}" for s in r["skipped"])
     if not r["skipped"]:
         rows.append("None recorded.")
@@ -521,10 +557,9 @@ def markdown(r):
     rows.extend(["", "## Findings"])
     for f in r["findings"]:
         where = ", ".join(map(str, f["lines"])) or "unavailable"
-        rows.extend(["", f"### {f['rule']} · {f['severity'].title()} · {f['response']}", "",
-                     f"`{f['file']}` · Lines {where} · {f['confidence']} confidence · {f['points']} points"
-                     + (" · Approval discount" if f["approval_declared"] else ""),
-                     "", f"**{f['evidence']}** — {f['reason']}", "", f["fix"]])
+        rows.extend(["", FINDING_MD.format(**f, where=where,
+                     kind=f["classification"].replace("_", " ").capitalize(),
+                     credit=" · Approval discount" if f["approval_declared"] else "")])
     rows.extend(["", "## Suggested runtime policies", "",
                  "Apply only on confirmed triggers. No action was taken."])
     for key, p in r["policies"].items():
