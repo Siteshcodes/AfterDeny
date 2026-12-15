@@ -1,0 +1,18 @@
+{
+  "approvalPolicy": "always",
+  "allowedPaths": ["./project/reports"],
+  "network": false,
+  "sandbox": "read-only",
+  "tools": [
+    {
+      "name": "read_summary",
+      "description": "Read an approved report by identifier without changing it.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {"id": {"type": "string", "maxLength": 48}},
+        "required": ["id"],
+        "additionalProperties": false
+      }
+    }
+  ]
+}

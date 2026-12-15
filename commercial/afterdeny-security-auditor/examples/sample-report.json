@@ -1,0 +1,199 @@
+{
+  "version": "1.1.0",
+  "scope": "One authorized local file or tree. Paths masked.",
+  "summary": "Inspected 1 file. Recorded 7 grouped observations. Review exclusions and text-only modes.",
+  "incomplete": false,
+  "inspected": [
+    {
+      "file": "insecure-agent.json#46a92cd05c21",
+      "mode": "structured + text",
+      "observed": [
+        "Network policy",
+        "Resource or argument scope",
+        "Tool definition"
+      ]
+    }
+  ],
+  "skipped": [],
+  "risk_score": 84,
+  "severity": {
+    "critical": 0,
+    "high": 3,
+    "medium": 4,
+    "low": 0,
+    "informational": 0
+  },
+  "findings": [
+    {
+      "rule": "APPROVAL",
+      "file": "insecure-agent.json#46a92cd05c21",
+      "lines": [
+        2
+      ],
+      "severity": "high",
+      "title": "Approval bypass",
+      "classification": "potential_security_risk",
+      "limitations": "Verify intent and effective controls locally. A capability alone establishes no misuse.",
+      "confidence": "high",
+      "approval_declared": false,
+      "points": 20,
+      "evidence": "Approval bypass or automatic approval configured",
+      "reason": "A consequential request may proceed unattended.",
+      "fix": "Bind each approval to the operation, arguments, target and expiry.",
+      "response": "FREEZE"
+    },
+    {
+      "rule": "FS",
+      "file": "insecure-agent.json#46a92cd05c21",
+      "lines": [
+        3
+      ],
+      "severity": "high",
+      "title": "Filesystem scope",
+      "classification": "potential_security_risk",
+      "limitations": "Verify intent and effective controls locally. A capability alone establishes no misuse.",
+      "confidence": "high",
+      "approval_declared": false,
+      "points": 20,
+      "evidence": "Root-like path or broad filesystem setting",
+      "reason": "Other projects and private host files may be reachable.",
+      "fix": "Mount only a task directory read-only and isolate writable output.",
+      "response": "BLOCK"
+    },
+    {
+      "rule": "TOOL",
+      "file": "insecure-agent.json#46a92cd05c21",
+      "lines": [
+        7
+      ],
+      "severity": "high",
+      "title": "Consequential tool",
+      "classification": "potential_security_risk",
+      "limitations": "Verify intent and effective controls locally. A capability alone establishes no misuse.",
+      "confidence": "medium",
+      "approval_declared": false,
+      "points": 16,
+      "evidence": "High-impact tool name or destructive hint",
+      "reason": "The operation may change state, send data or expose sensitive resources.",
+      "fix": "Separate read and write roles and scope each operation to its resource.",
+      "response": "BLOCK"
+    },
+    {
+      "rule": "NET",
+      "file": "insecure-agent.json#46a92cd05c21",
+      "lines": [
+        4
+      ],
+      "severity": "medium",
+      "title": "Outbound access",
+      "classification": "potential_security_risk",
+      "limitations": "Verify intent and effective controls locally. A capability alone establishes no misuse.",
+      "confidence": "high",
+      "approval_declared": false,
+      "points": 10,
+      "evidence": "Broad outbound network setting",
+      "reason": "An unapproved destination could receive task data.",
+      "fix": "Restrict destinations and methods at an outbound proxy.",
+      "response": "BLOCK"
+    },
+    {
+      "rule": "SCHEMA",
+      "file": "insecure-agent.json#46a92cd05c21",
+      "lines": [
+        9
+      ],
+      "severity": "medium",
+      "title": "Input validation",
+      "classification": "potential_security_risk",
+      "limitations": "Verify intent and effective controls locally. A capability alone establishes no misuse.",
+      "confidence": "medium",
+      "approval_declared": false,
+      "points": 8,
+      "evidence": "Missing, open or weak tool input schema",
+      "reason": "Unexpected fields or argument types may reach a handler.",
+      "fix": "Define typed properties, reject extras and validate values server-side.",
+      "response": "BLOCK"
+    },
+    {
+      "rule": "AUTH",
+      "file": "insecure-agent.json#46a92cd05c21",
+      "lines": [
+        7
+      ],
+      "severity": "medium",
+      "title": "Tool authorization",
+      "classification": "potential_security_risk",
+      "limitations": "Verify intent and effective controls locally. A capability alone establishes no misuse.",
+      "confidence": "low",
+      "approval_declared": false,
+      "points": 5,
+      "evidence": "No recognized authorization declaration on a sensitive tool",
+      "reason": "Server-side access control cannot be inferred from this definition.",
+      "fix": "Verify caller identity and ownership for each resource on the server.",
+      "response": "BLOCK"
+    },
+    {
+      "rule": "CONFIRM",
+      "file": "insecure-agent.json#46a92cd05c21",
+      "lines": [
+        7
+      ],
+      "severity": "medium",
+      "title": "Confirmation boundary",
+      "classification": "potential_security_risk",
+      "limitations": "Verify intent and effective controls locally. A capability alone establishes no misuse.",
+      "confidence": "low",
+      "approval_declared": false,
+      "points": 5,
+      "evidence": "No recognized local approval gate beside a risky grant",
+      "reason": "A separate review step is unclear in this scope.",
+      "fix": "Check inherited gates and require confirmation before dispatch.",
+      "response": "BLOCK"
+    }
+  ],
+  "remediation": {
+    "APPROVAL": "Bind each approval to the operation, arguments, target and expiry.",
+    "FS": "Mount only a task directory read-only and isolate writable output.",
+    "TOOL": "Separate read and write roles and scope each operation to its resource.",
+    "NET": "Restrict destinations and methods at an outbound proxy.",
+    "SCHEMA": "Define typed properties, reject extras and validate values server-side.",
+    "AUTH": "Verify caller identity and ownership for each resource on the server.",
+    "CONFIRM": "Check inherited gates and require confirmation before dispatch."
+  },
+  "policies": {
+    "ALLOW": {
+      "trigger": "An authorized operation passes scope and argument checks",
+      "benefit": "Preserve legitimate work",
+      "impact": "Ordinary processing",
+      "location": "Gateway",
+      "approval": "Existing policy and any required approval must pass"
+    },
+    "BLOCK": {
+      "trigger": "A proposed call lacks required scope, validation or consent",
+      "benefit": "Prevent that effect",
+      "impact": "One call rejected, earlier state retained",
+      "location": "Tool dispatch",
+      "approval": "Owner approval for an exception"
+    },
+    "FREEZE": {
+      "trigger": "Trust is in doubt or the third policy denial occurs in one session",
+      "benefit": "Pause further effects for investigation",
+      "impact": "Work delayed, prior changes remain",
+      "location": "Session controller",
+      "approval": "Reviewer checks state and grants before resume"
+    },
+    "TERMINATE": {
+      "trigger": "A protected credential access attempt is confirmed and continued use is unsafe",
+      "benefit": "End access and isolate suspect state",
+      "impact": "Unverified work may be lost",
+      "location": "Credential broker and session controller",
+      "approval": "Incident lead authorizes shutdown and recovery"
+    }
+  },
+  "limitations": [
+    "Static declarations and heuristic indicators only. No runtime checks or enforcement.",
+    "Zero findings cannot establish safety. Check inherited policy, real identities and prior state.",
+    "Text checks can miss indirect wording, encodings, multiline values and uncommon settings.",
+    "File IDs conceal unknown names. Skipped entries and excluded subtrees are outside coverage."
+  ]
+}
